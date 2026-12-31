@@ -18,6 +18,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from audio_mix import run_audio_export_step
 from componer import build_composition_html, run_hyperframes_render
 from cortes import run_cuts_step
 from guion import build_guion_json
@@ -254,6 +255,57 @@ def paso_render(
     )
 
 
+def paso_audio(
+    modo: str,
+    estilo: dict,
+    proyecto: ProyectoPaths,
+    musica: str | None = None,
+    sin_musica: bool = False,
+    volumen_musica: float = 0.28,
+    lufs: float | None = None,
+    carpeta_salida: Path | None = None,
+) -> dict:
+    """Paso 7: Aplica ducking de música bajo la voz, normaliza a -14 LUFS y exporta sin sobrescribir."""
+    render_mp4 = proyecto.dir_composicion / "render_raw.mp4"
+    if not render_mp4.exists():
+        raise FileNotFoundError(
+            f"No existe {render_mp4}. Ejecuta primero el paso 'render'."
+        )
+
+    guion_musica: str | None = None
+    voice_source: Path = render_mp4
+    if proyecto.guion_json.exists():
+        guion = json.loads(proyecto.guion_json.read_text(encoding="utf-8"))
+        fuentes = guion.get("fuentes", {})
+        guion_musica = fuentes.get("musica_fondo")
+        voz_raw = fuentes.get("audio_voz")
+        if voz_raw and Path(voz_raw).exists():
+            voice_source = Path(voz_raw)
+    elif modo == "voz" and (proyecto.dir_voz / "voz.mp3").exists():
+        voice_source = proyecto.dir_voz / "voz.mp3"
+
+    musica_resuelta = None
+    if musica is not None:
+        if musica.strip().lower() == "auto":
+            musica_resuelta = "auto"
+        else:
+            musica_resuelta = str(resolve_input_path(musica))
+
+    return run_audio_export_step(
+        nombre_proyecto=proyecto.nombre,
+        render_video=render_mp4,
+        voice_source=voice_source,
+        estilo=estilo,
+        output_audio_dir=proyecto.dir_audio,
+        musica_arg=musica_resuelta,
+        guion_musica=guion_musica,
+        sin_musica=sin_musica,
+        bgm_volume=volumen_musica,
+        lufs_objetivo=lufs,
+        export_dir=carpeta_salida,
+    )
+
+
 def compute_steps_to_run(
     paso: str | None,
     desde: str | None,
@@ -298,6 +350,15 @@ def main() -> None:
     )
     parser.add_argument("--workers", type=int, default=None, help="Número de workers paralelos para HyperFrames render.")
     parser.add_argument("--omitir-check", action="store_true", help="Saltar hyperframes check antes de renderizar.")
+    parser.add_argument(
+        "--musica",
+        default=None,
+        help="Ruta de música de fondo (.mp3/.wav) o 'auto' para cama ambiental con ducking automático bajo la voz.",
+    )
+    parser.add_argument("--sin-musica", action="store_true", help="Ignorar música de fondo aunque esté definida en guion.json.")
+    parser.add_argument("--volumen-musica", type=float, default=0.28, help="Ganancia base de la música antes del ducking (default: 0.28).")
+    parser.add_argument("--lufs", type=float, default=None, help="Objetivo integrado de volumen en LUFS (default del estilo: -14.0).")
+    parser.add_argument("--carpeta-salida", type=Path, default=None, help="Carpeta alternativa de exportación (default: exportados/).")
 
     args = parser.parse_args()
     estilo = load_style(args.estilo)
@@ -333,6 +394,18 @@ def main() -> None:
                 calidad=args.calidad,
                 workers=args.workers,
                 omitir_check=args.omitir_check,
+            )
+        elif step == "audio":
+            print(f"[7/7 audio] Mezcla con ducking + normalización a {args.lufs or estilo['audio']['lufs_objetivo']} LUFS + export sin sobrescribir")
+            res = paso_audio(
+                args.modo,
+                estilo,
+                proyecto,
+                musica=args.musica,
+                sin_musica=args.sin_musica,
+                volumen_musica=args.volumen_musica,
+                lufs=args.lufs,
+                carpeta_salida=args.carpeta_salida,
             )
         else:
             raise NotImplementedError(

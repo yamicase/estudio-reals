@@ -30,15 +30,16 @@ def load_style(nombre_estilo: str) -> dict:
     return json.loads(style_path.read_text(encoding="utf-8"))
 
 
-def resolve_non_overwriting_export(nombre: str, ext: str = ".mp4") -> Path:
+def resolve_non_overwriting_export(nombre: str, ext: str = ".mp4", export_dir: Path | None = None) -> Path:
     """Devuelve exportados/<nombre>.mp4 o <nombre>_2.mp4, _3.mp4... sin sobrescribir nunca."""
-    EXPORTADOS_DIR.mkdir(parents=True, exist_ok=True)
-    candidate = EXPORTADOS_DIR / f"{nombre}{ext}"
+    target_dir = export_dir if export_dir is not None else EXPORTADOS_DIR
+    target_dir.mkdir(parents=True, exist_ok=True)
+    candidate = target_dir / f"{nombre}{ext}"
     if not candidate.exists():
         return candidate
     idx = 2
     while True:
-        alt = EXPORTADOS_DIR / f"{nombre}_{idx}{ext}"
+        alt = target_dir / f"{nombre}_{idx}{ext}"
         if not alt.exists():
             return alt
         idx += 1
