@@ -19,6 +19,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from cortes import run_cuts_step
+from guion import build_guion_json
 from media import extract_audio, probe_info, to_vertical
 from proyecto import ProyectoPaths, ROOT_DIR, load_style, slugify_name
 from transcribe import MIN_PIPELINE_MODELS, transcribe_file
@@ -174,6 +175,43 @@ def paso_cortar(
     )
 
 
+def paso_guion(
+    modo: str,
+    estilo: dict,
+    proyecto: ProyectoPaths,
+    estado: dict,
+    forzar_guion: bool = False,
+) -> dict:
+    """Paso 4: Genera proyectos/<nombre>/guion.json editable (cortes, subtítulos, títulos y transiciones)."""
+    tr_cortada = proyecto.dir_cortes / "transcripcion_cortada.json"
+    tr_orig = proyecto.dir_transcripcion / "transcripcion.json"
+    tr_json = tr_cortada if tr_cortada.exists() else tr_orig
+    if not tr_json.exists():
+        raise FileNotFoundError("No existe transcripción. Ejecuta primero 'transcribir' (y 'cortar' en modo camara).")
+
+    cortes_json = proyecto.dir_cortes / "cortes.json"
+    if modo == "camara":
+        video_cortado = proyecto.dir_cortes / "video_cortado.mp4"
+        video_9x16 = proyecto.dir_voz / "video_9x16.mp4"
+        video_fondo = video_cortado if video_cortado.exists() else video_9x16
+        audio_voz = video_fondo
+    else:
+        video_fondo = None
+        audio_voz = proyecto.dir_voz / "voz.mp3"
+
+    return build_guion_json(
+        nombre_proyecto=proyecto.nombre,
+        modo=modo,
+        estilo=estilo,
+        transcripcion_json=tr_json,
+        cortes_json=cortes_json if cortes_json.exists() else None,
+        video_fondo=video_fondo,
+        audio_voz=audio_voz,
+        guion_out=proyecto.guion_json,
+        forzar=forzar_guion,
+    )
+
+
 def compute_steps_to_run(
     paso: str | None,
     desde: str | None,
@@ -209,6 +247,7 @@ def main() -> None:
     parser.add_argument("--hasta", choices=PASOS_ORDEN, default=None, help="Detener tras completar este paso.")
     parser.add_argument("--max-silencio", type=float, default=0.6, help="Silencio máximo permitido en modo camara (default: 0.6s).")
     parser.add_argument("--margen-corte", type=float, default=0.10, help="Margen de seguridad por corte en segundos (default: 0.10s).")
+    parser.add_argument("--forzar-guion", action="store_true", help="Sobrescribir guion.json aunque editado_manualmente sea true.")
 
     args = parser.parse_args()
     estilo = load_style(args.estilo)
@@ -230,6 +269,9 @@ def main() -> None:
         elif step == "cortar":
             print(f"[3/7 cortar] Silencios > {args.max_silencio}s y muletillas (margen={args.margen_corte}s)")
             res = paso_cortar(args.modo, estilo, proyecto, estado, args.max_silencio, args.margen_corte)
+        elif step == "guion":
+            print(f"[4/7 guion] Generando {proyecto.guion_json.name} (estilo={estilo['nombre']})")
+            res = paso_guion(args.modo, estilo, proyecto, estado, forzar_guion=args.forzar_guion)
         else:
             raise NotImplementedError(
                 f"El paso '{step}' se implementará en la siguiente etapa del plan."
