@@ -18,6 +18,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from componer import build_composition_html, run_hyperframes_render
 from cortes import run_cuts_step
 from guion import build_guion_json
 from media import extract_audio, probe_info, to_vertical
@@ -212,6 +213,47 @@ def paso_guion(
     )
 
 
+def paso_componer(
+    estilo: dict,
+    proyecto: ProyectoPaths,
+) -> dict:
+    """Paso 5: Genera la composición HyperFrames 1080x1920 @ 30fps desde guion.json + estilo."""
+    if not proyecto.guion_json.exists():
+        raise FileNotFoundError(
+            f"No existe {proyecto.guion_json}. Ejecuta primero el paso 'guion'."
+        )
+    return build_composition_html(
+        guion_path=proyecto.guion_json,
+        estilo=estilo,
+        output_dir=proyecto.dir_composicion,
+    )
+
+
+def paso_render(
+    estilo: dict,
+    proyecto: ProyectoPaths,
+    calidad: str = "looks",
+    workers: int | None = None,
+    omitir_check: bool = False,
+) -> dict:
+    """Paso 6: Ejecuta hyperframes check y renderiza proyectos/<nombre>/05_composicion/render_raw.mp4."""
+    comp_html = proyecto.dir_composicion / "index.html"
+    if not comp_html.exists():
+        raise FileNotFoundError(
+            f"No existe {comp_html}. Ejecuta primero el paso 'componer'."
+        )
+    fps = int(estilo["resolucion"]["fps"])
+    output_mp4 = proyecto.dir_composicion / "render_raw.mp4"
+    return run_hyperframes_render(
+        composition_html=comp_html,
+        output_mp4=output_mp4,
+        fps=fps,
+        quality=calidad,
+        workers=workers,
+        skip_check=omitir_check,
+    )
+
+
 def compute_steps_to_run(
     paso: str | None,
     desde: str | None,
@@ -248,6 +290,14 @@ def main() -> None:
     parser.add_argument("--max-silencio", type=float, default=0.6, help="Silencio máximo permitido en modo camara (default: 0.6s).")
     parser.add_argument("--margen-corte", type=float, default=0.10, help="Margen de seguridad por corte en segundos (default: 0.10s).")
     parser.add_argument("--forzar-guion", action="store_true", help="Sobrescribir guion.json aunque editado_manualmente sea true.")
+    parser.add_argument(
+        "--calidad",
+        default="looks",
+        choices=("draft", "looks", "delivery", "standard", "high"),
+        help="Calidad de render de HyperFrames (default: looks).",
+    )
+    parser.add_argument("--workers", type=int, default=None, help="Número de workers paralelos para HyperFrames render.")
+    parser.add_argument("--omitir-check", action="store_true", help="Saltar hyperframes check antes de renderizar.")
 
     args = parser.parse_args()
     estilo = load_style(args.estilo)
@@ -272,6 +322,18 @@ def main() -> None:
         elif step == "guion":
             print(f"[4/7 guion] Generando {proyecto.guion_json.name} (estilo={estilo['nombre']})")
             res = paso_guion(args.modo, estilo, proyecto, estado, forzar_guion=args.forzar_guion)
+        elif step == "componer":
+            print(f"[5/7 componer] Composición HyperFrames 1080x1920 @ {estilo['resolucion']['fps']}fps (estilo={estilo['nombre']})")
+            res = paso_componer(estilo, proyecto)
+        elif step == "render":
+            print(f"[6/7 render] Validando y renderizando con HyperFrames (calidad={args.calidad})")
+            res = paso_render(
+                estilo,
+                proyecto,
+                calidad=args.calidad,
+                workers=args.workers,
+                omitir_check=args.omitir_check,
+            )
         else:
             raise NotImplementedError(
                 f"El paso '{step}' se implementará en la siguiente etapa del plan."
