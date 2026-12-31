@@ -131,16 +131,17 @@ def _build_titles(segments: list[dict], duration: float, estilo: dict) -> list[d
                 }
             )
 
-    # Tarjeta de cierre sutil en los últimos 1.8s si el clip dura >= 6s
+    # Tarjeta de cierre sutil en los últimos 2.2s si el clip dura >= 6s
     if duration >= 6.0:
+        cta_dur = 2.2 if duration >= 7.0 else 1.8
         titulos.append(
             {
                 "id": "cierre_cta",
                 "tipo": "cierre",
-                "start": round(max(0.0, duration - 1.8), 3),
+                "start": round(max(0.0, duration - cta_dur), 3),
                 "end": round(duration, 3),
                 "texto": "Guarda y síguenos",
-                "subtexto": "",
+                "subtexto": "Seguir ahora",
                 "componente_catalogo": comp_cierre,
                 "activo": False,  # Desactivado por defecto en clips muy cortos; actívalo en guion.json si lo deseas
             }

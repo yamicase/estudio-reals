@@ -187,6 +187,7 @@ def _build_titles_markup(
       data-variable-values='{vars_attr}'
     ></div>"""
             )
+            inline_titles.append({"idx": idx, "start": start, "end": end, "dur": dur, "is_cta": True})
         else:
             words_spans = "".join(f"<span>{html.escape(w)}</span>" for w in texto.split())
             badge_tag = html.escape((subtexto or nombre_estilo[:4]).upper()[:4])
@@ -252,7 +253,7 @@ def _build_voice_stage_html(estilo: dict, guion: dict) -> str:
         return f"""      <div class="voz-bg voz-bg-story">
         <div class="voz-orb voz-orb-1" id="orb-1" data-layout-allow-overflow></div>
         <div class="voz-orb voz-orb-2" id="orb-2" data-layout-allow-overflow></div>
-        <div class="story-ring" id="story-ring"></div>
+        <div class="story-ring" id="story-ring" data-layout-allow-overflow></div>
         <div class="voz-editorial-frame story-frame" id="voz-center-card">
           <div class="editorial-tag">HISTORIA</div>
           <div class="editorial-wave" id="voz-wave">
@@ -283,6 +284,7 @@ def _build_styles_css(
     height: int,
     estilo: dict,
     caption_pos_css: str,
+    voz_card_top_px: int,
     vignette_css: str,
     blur_in_css: str,
     badge_pop_css: str,
@@ -421,7 +423,7 @@ html, body {{
   position: absolute;
   left: 96px;
   right: 150px;
-  top: 900px;
+  top: {voz_card_top_px}px;
   padding: 40px 44px;
   border-radius: 30px;
   background: var(--surface);
@@ -775,8 +777,12 @@ def _build_timeline_js(config: dict) -> str:
     }}
   }}
 
-  // 3) Títulos inline basados en badge-pop + blur-in del catálogo
+  // 3) Títulos inline basados en badge-pop + blur-in del catálogo (y ocultación limpia antes de cta-close)
   CFG.inlineTitles.forEach(function (t) {{
+    if (t.is_cta) {{
+      tl.set(["#stage-shell", "#caption-stage"], {{ autoAlpha: 0 }}, t.start);
+      return;
+    }}
     var wrapSel = "#title-wrap-" + t.idx;
     var cardSel = wrapSel + " .title-card";
     var btnSel = wrapSel + " .hf-transition-badge-button";
@@ -1006,7 +1012,9 @@ def build_composition_html(
             )
 
     titles_html, inline_titles = _build_titles_markup(titulos, estilo, output_dir, duration)
-    caption_pos_css = _caption_position_css(sub_cfg.get("posicion", "inferior"))
+    caption_posicion = sub_cfg.get("posicion", "inferior")
+    caption_pos_css = _caption_position_css(caption_posicion)
+    voz_card_top_px = 900 if caption_posicion == "superior" else 590
     comp_id = f"reel-{re.sub(r'[^a-zA-Z0-9_-]+', '-', guion.get('proyecto', 'principal'))}"
 
     styles_css_path.write_text(
@@ -1015,6 +1023,7 @@ def build_composition_html(
             height=height,
             estilo=estilo,
             caption_pos_css=caption_pos_css,
+            voz_card_top_px=voz_card_top_px,
             vignette_css=vignette_css,
             blur_in_css=blur_in_css,
             badge_pop_css=badge_pop_css,
@@ -1102,7 +1111,7 @@ def build_composition_html(
 
 {titles_html}
 
-    <div class="caption-safe-zone" id="caption-stage" aria-live="off"></div>
+    <div class="caption-safe-zone" id="caption-stage" data-track-kind="captions" aria-live="off"></div>
 
     <div
       id="hf-vignette"

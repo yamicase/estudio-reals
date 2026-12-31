@@ -1,64 +1,144 @@
-# Estudio Reals — Motor de Video
+# Estudio Reals — Motor de Video 9:16
 
-Motor local de creación de Reels y videos verticales (1080×1920, 9:16) armado con:
+Motor automatizado para convertir un video grabado a cámara o un guion de texto en un **Reel vertical listo para publicar (`1080×1920`, `30 fps`, `-14 LUFS`)** con un solo comando.
 
-1. **HyperFrames** (`hyperframes`) — Composiciones HTML/CSS/GSAP renderizadas a MP4 frame a frame.
-2. **FFmpeg** (`ffmpeg` / `ffprobe`) — Edición, recorte 9:16, extracción de audio, mezcla con música y quemado de subtítulos.
-3. **Whisper** (`faster-whisper`) — Transcripción local con timestamps a nivel de palabra (`.srt`, `.txt`, `.json`).
-4. **Edge TTS** (`edge-tts`) — Voces neuronales en español/inglés gratis con `.mp3` + marcas de tiempo.
+Combina 4 herramientas locales:
+1. **HyperFrames** (`hyperframes`) — Composiciones HTML/CSS/GSAP reutilizando componentes de su catálogo oficial (`compositions/components/`), con validación automática (`hyperframes check`) y render determinista a MP4.
+2. **FFmpeg / FFprobe** — Normalización a 9:16 30 fps, cortes frame-accurate de silencios y muletillas, ducking de música con `sidechaincompress` y masterización EBU R128 en 2 pasadas (`loudnorm` a `-14 LUFS`).
+3. **Whisper (`faster-whisper`)** — Transcripción local en español (`language="es"`, `task="transcribe"`, nunca traduce), modelo **`small` como mínimo**, con tiempos exactos por palabra.
+4. **Edge TTS (`edge-tts`)** — Voces neuronales en español (`es-PE-AlexNeural`, `es-PE-CamilaNeural`, etc.) para el modo `voz`.
+
+---
+
+## Uso rápido (1 solo comando)
+
+### Modo `camara` (video tuyo en `videos-en-bruto/`)
+```powershell
+uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo
+```
+
+Con música de fondo y ducking automático bajo tu voz:
+```powershell
+uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --musica assets/audio/bgm_reel_ia_trucos_alex.wav
+```
+
+### Modo `voz` (guion en `.txt` o texto directo con Edge TTS)
+```powershell
+uv run scripts/pipeline.py --modo voz --entrada mi_guion.txt --estilo noticia --musica auto
+```
+
+O pasando el texto directamente:
+```powershell
+uv run scripts/pipeline.py --modo voz --entrada "Tres trucos rápidos para editar tus reels en minutos." --nombre trucos_reels --estilo storytelling --musica auto
+```
+
+---
+
+## Pasos del pipeline (`scripts/pipeline.py`)
+
+El flujo se divide en **7 pasos independientes**, guardando todos los archivos intermedios en `proyectos/<nombre>/` para que puedas repetir un solo paso sin rehacer los anteriores:
+
+| # | Paso | Qué hace | Salida en `proyectos/<nombre>/` |
+|---|---|---|---|
+| 1 | `voz` | **Modo `voz`:** genera narración con Edge TTS y extrae WAV 16 kHz.<br>**Modo `camara`:** crea una copia de trabajo `1080×1920 @ 30fps` (sin tocar tu video original) y extrae WAV 16 kHz. | `01_voz/` |
+| 2 | `transcribir` | Transcribe con `faster-whisper` en español (`small` mínimo, `task="transcribe"`), generando `.json`, `.srt` y `.txt` con tiempos por palabra. | `02_transcripcion/` |
+| 3 | `cortar` | **Solo modo `camara`:** elimina silencios mayores a `0.6 s` y muletillas en español con margen seguro (`0.10 s`), corta video+audio con micro-fades (`10 ms`) y recalcula todos los tiempos. | `03_cortes/` |
+| 4 | `guion` | Genera `guion.json` editable con cortes, subtítulos por palabra, destacados, títulos y transiciones. | `guion.json` |
+| 5 | `componer` | Genera una composición autocontenida de HyperFrames (`index.html`, `styles.css`, `timeline.js`, `components/`, `media/`) reutilizando los componentes instalados del catálogo oficial. | `05_composicion/` |
+| 6 | `render` | Ejecuta `hyperframes check` (lint, contraste WCAG, layout, craft, audio) y renderiza `1080×1920 @ 30fps`. | `05_composicion/render_raw.mp4` |
+| 7 | `audio` | Mezcla voz + música con **ducking automático** (`sidechaincompress`), normaliza en 2 pasadas a **`-14 LUFS`** (`TP=-1.5 dBTP`) y exporta a `exportados/<nombre>.mp4` **sin sobrescribir nunca** archivos existentes (`_2.mp4`, `_3.mp4`...). | `06_audio/` y `exportados/<nombre>.mp4` |
+
+---
+
+## Flujo recomendado: corregir `guion.json` a mano antes de renderizar
+
+1. Ejecuta solo hasta el paso `guion`:
+   ```powershell
+   uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --hasta guion
+   ```
+2. Abre `proyectos/mi_video/guion.json` y ajusta lo que quieras:
+   - Corregir palabras de subtítulos o marcar/desmarcar `"destacado": true`.
+   - Editar textos o tiempos de `"titulos"` (o activar `"cierre_cta": { "activo": true }` para montar el componente `cta-close`).
+   - Cambiar `"transiciones"` o definir `"fuentes": { "musica_fondo": "ruta/cancion.mp3" }`.
+   - Marca `"editado_manualmente": true` para proteger tus cambios (si luego vuelves a correr `--paso guion`, no se sobrescribirá salvo que pases `--forzar-guion`).
+3. Renderiza y exporta retomando desde `componer`:
+   ```powershell
+   uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --desde componer --musica auto
+   ```
+
+### Repetir un solo paso
+```powershell
+# Solo re-transcribir con un modelo Whisper más grande (medium)
+uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --paso transcribir --modelo-whisper medium
+
+# Solo re-cortar con otro umbral de silencio
+uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --paso cortar --max-silencio 0.5 --margen-corte 0.12
+
+# Solo cambiar la música / volumen y volver a exportar (crea <nombre>_2.mp4 sin pisar el anterior)
+uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --paso audio --musica ruta/otra_musica.mp3 --volumen-musica 0.22
+```
+
+---
+
+## Estilos disponibles (`estilos/`)
+
+Cada archivo JSON en `estilos/` define resolución, paleta, tipografía, componente de subtítulos, transiciones, voz por defecto y parámetros de ducking/LUFS:
+
+| Estilo | Archivo | Subtítulos (catálogo) | Títulos / Transiciones (catálogo) | Voz por defecto |
+|---|---|---|---|---|
+| `educativo` | `estilos/educativo.json` | `caption-pill-karaoke` | `vox-annotate`, `blur-in`, `cta-close`, `vignette` | `es-PE-AlexNeural` (`+10%`) |
+| `noticia` | `estilos/noticia.json` | `caption-editorial-emphasis` | `badge-pop`, `blur-in`, `whip-pan-cut`, `cta-close`, `vignette` | `es-PE-AlexNeural` (`+13%`) |
+| `storytelling` | `estilos/storytelling.json` | `caption-kinetic-slam` | `badge-pop`, `blur-in`, `zoom-through-transition`, `cta-close`, `vignette` | `es-PE-CamilaNeural` (`+12%`) |
+
+Para crear un estilo nuevo, copia cualquiera de los 3 archivos en `estilos/mi_estilo.json`, edita sus colores/fuentes y úsalo con `--estilo mi_estilo`.
+
+---
+
+## Opciones principales de `scripts/pipeline.py`
+
+| Bandera | Default | Descripción |
+|---|---|---|
+| `--modo` | *(obligatorio)* | `camara` o `voz`. |
+| `--entrada` | *(obligatorio)* | Video en `videos-en-bruto/` (modo `camara`) o archivo `.txt` / texto directo (modo `voz`). |
+| `--estilo` | `educativo` | Nombre del JSON dentro de `estilos/`. |
+| `--nombre` | *(del archivo)* | Nombre de la carpeta en `proyectos/<nombre>/` y del archivo en `exportados/`. |
+| `--voz` / `--velocidad` | *(del estilo)* | Voz Edge TTS y velocidad (ej. `es-PE-CamilaNeural`, `+12%`) en modo `voz`. |
+| `--modelo-whisper` | `small` | Modelo Whisper en español: `small`, `medium`, `large-v2`, `large-v3`, `turbo`. |
+| `--max-silencio` / `--margen-corte` | `0.6` / `0.10` | Umbral de silencio y margen de seguridad en segundos (modo `camara`). |
+| `--paso` / `--desde` / `--hasta` | todos | Ejecuta un solo paso o un rango de pasos (`voz`, `transcribir`, `cortar`, `guion`, `componer`, `render`, `audio`). |
+| `--forzar-guion` | `false` | Sobrescribe `guion.json` aunque `editado_manualmente` sea `true`. |
+| `--calidad` / `--workers` | `looks` / auto | Calidad de render HyperFrames (`draft`, `looks`, `delivery`, `standard`, `high`) y número de workers. |
+| `--omitir-check` | `false` | Salta `hyperframes check` antes del render para iterar más rápido. |
+| `--musica` / `--sin-musica` | `None` | Ruta `.mp3`/`.wav`, `auto` (cama ambiental generada) o `--sin-musica` para solo voz. |
+| `--volumen-musica` / `--lufs` | `0.28` / `-14.0` | Ganancia previa al ducking y loudness objetivo en LUFS. |
+
+---
 
 ## Estructura de carpetas
 
-- `videos-en-bruto/` — Tus clips originales sin editar.
-- `referencias y estilos/` — Referencias visuales, paletas y estilos.
-- `exportados/` — Videos finales renderizados listos para publicar.
-- `index.html` — Plantilla base de HyperFrames en formato 9:16 (1080×1920).
-- `scripts/` — Scripts del motor (`tts.py`, `transcribe.py`, `media.py`, `pipeline.py`).
-- `assets/` — Audios generados y subtítulos intermedios.
+- `videos-en-bruto/` — Tus grabaciones originales (**el pipeline nunca las modifica ni borra**).
+- `exportados/` — Reels finales exportados (**nunca sobrescribe archivos existentes**).
+- `proyectos/<nombre>/` — Carpeta aislada por reel con todos sus intermedios y `guion.json` (ignorada en Git).
+- `estilos/` — Perfiles visuales y de audio (`educativo.json`, `noticia.json`, `storytelling.json`).
+- `compositions/components/` — Componentes instalados del catálogo oficial de HyperFrames (`hyperframes.json` y `hyperframes.lock.json`).
+- `scripts/` — Módulos del motor (`pipeline.py`, `proyecto.py`, `tts.py`, `transcribe.py`, `cortes.py`, `guion.py`, `componer.py`, `audio_mix.py`, `media.py`, `ffmpeg_utils.py`).
+- `referencias y estilos/` — Videos de referencia para estilos visuales.
 
-## Comandos rápidos
+---
 
-### 1. Edge TTS (generar voz en off)
+## Requisitos e instalación (Windows)
+
 ```powershell
-# Listar voces en español
-uv run python scripts/tts.py --list-voices es
+# Dependencias Node (HyperFrames CLI + Chromium headless)
+npm install
+npm run browser:ensure
 
-# Generar audio desde texto
-uv run python scripts/tts.py --text "Hola, este es mi nuevo motor de video." --out assets/audio/voz.mp3
+# Dependencias Python (aisladas con uv; usa --link-mode=copy si el repo está en OneDrive)
+uv sync --link-mode=copy
+
+# Verificar entorno HyperFrames y listar voces Edge TTS
+npm run doctor
+uv run scripts/tts.py --list-voices es
 ```
 
-### 2. Whisper (transcribir audio o video)
-```powershell
-uv run python scripts/transcribe.py assets/audio/voz.mp3 --model small --language es
-# O transcribir un video en bruto:
-uv run python scripts/transcribe.py videos-en-bruto/mi_clip.mp4 --model small --language es
-```
-
-### 3. FFmpeg (procesar video/audio)
-```powershell
-# Ver información técnica de un archivo
-uv run python scripts/media.py info videos-en-bruto/mi_clip.mp4
-
-# Convertir a vertical 1080x1920 (9:16)
-uv run python scripts/media.py to-vertical videos-en-bruto/mi_clip.mp4 assets/clip_9x16.mp4
-
-# Mezclar video + voz (+ música opcional)
-uv run python scripts/media.py mux assets/render.mp4 assets/audio/voz.mp3 exportados/reel.mp4
-```
-
-### 4. HyperFrames (previsualizar y renderizar composiciones)
-```powershell
-# Abrir vista previa en vivo en el navegador
-npm run preview
-
-# Validar la composición
-npm run check
-
-# Renderizar a MP4
-npm run render
-```
-
-### 5. Pipeline completo (las 4 herramientas juntas)
-```powershell
-uv run python scripts/pipeline.py --text "Bienvenido a Estudio Reals. Este video fue creado automáticamente." --name demo_reel --burn-subs
-```
+*(FFmpeg/FFprobe se detectan automáticamente desde `PATH` o WinGet `Gyan.FFmpeg` mediante `scripts/ffmpeg_utils.py`.)*

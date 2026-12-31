@@ -329,7 +329,7 @@ def main() -> None:
     parser.add_argument("--estilo", default="educativo", help="Nombre del estilo en estilos/<nombre>.json.")
     parser.add_argument("--nombre", default=None, help="Nombre del proyecto en proyectos/<nombre>/ (opcional).")
     parser.add_argument("--voz", default=None, help="Voz Edge TTS (solo modo voz; por defecto la del estilo).")
-    parser.add_argument("--velocidad", default=None, help="Velocidad Edge TTS, ej: +10%.")
+    parser.add_argument("--velocidad", default=None, help="Velocidad Edge TTS, ej: +10%%.")
     parser.add_argument(
         "--modelo-whisper",
         default="small",
