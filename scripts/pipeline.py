@@ -18,6 +18,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from cortes import run_cuts_step
 from media import extract_audio, probe_info, to_vertical
 from proyecto import ProyectoPaths, ROOT_DIR, load_style, slugify_name
 from transcribe import MIN_PIPELINE_MODELS, transcribe_file
@@ -139,6 +140,40 @@ def paso_transcribir(
     )
 
 
+def paso_cortar(
+    modo: str,
+    estilo: dict,
+    proyecto: ProyectoPaths,
+    estado: dict,
+    max_silencio: float,
+    margen_corte: float,
+) -> dict:
+    """Paso 3: En modo camara quita silencios > 0.6s y muletillas con margen seguro y recalcula tiempos."""
+    info_tr = estado.get("pasos_completados", {}).get("transcribir")
+    tr_json = Path(info_tr["json"]) if info_tr and Path(info_tr["json"]).exists() else proyecto.dir_transcripcion / "transcripcion.json"
+    if not tr_json.exists():
+        raise FileNotFoundError(f"No existe {tr_json}. Ejecuta primero 'transcribir'.")
+
+    video_9x16 = None
+    if modo == "camara":
+        info_voz = estado.get("pasos_completados", {}).get("voz")
+        video_9x16 = (
+            Path(info_voz["video_trabajo_9x16"])
+            if info_voz and Path(info_voz.get("video_trabajo_9x16", "")).exists()
+            else proyecto.dir_voz / "video_9x16.mp4"
+        )
+
+    return run_cuts_step(
+        modo=modo,
+        transcripcion_json=tr_json,
+        output_dir=proyecto.dir_cortes,
+        video_9x16=video_9x16,
+        max_silence=max_silencio,
+        margin=margen_corte,
+        fps=int(estilo["resolucion"]["fps"]),
+    )
+
+
 def compute_steps_to_run(
     paso: str | None,
     desde: str | None,
@@ -172,6 +207,8 @@ def main() -> None:
     parser.add_argument("--paso", choices=PASOS_ORDEN, default=None, help="Ejecutar únicamente este paso.")
     parser.add_argument("--desde", choices=PASOS_ORDEN, default=None, help="Iniciar desde este paso.")
     parser.add_argument("--hasta", choices=PASOS_ORDEN, default=None, help="Detener tras completar este paso.")
+    parser.add_argument("--max-silencio", type=float, default=0.6, help="Silencio máximo permitido en modo camara (default: 0.6s).")
+    parser.add_argument("--margen-corte", type=float, default=0.10, help="Margen de seguridad por corte en segundos (default: 0.10s).")
 
     args = parser.parse_args()
     estilo = load_style(args.estilo)
@@ -190,6 +227,9 @@ def main() -> None:
         elif step == "transcribir":
             print(f"[2/7 transcribir] Whisper ({args.modelo_whisper}, es, task=transcribe)")
             res = paso_transcribir(proyecto, estado, args.modelo_whisper)
+        elif step == "cortar":
+            print(f"[3/7 cortar] Silencios > {args.max_silencio}s y muletillas (margen={args.margen_corte}s)")
+            res = paso_cortar(args.modo, estilo, proyecto, estado, args.max_silencio, args.margen_corte)
         else:
             raise NotImplementedError(
                 f"El paso '{step}' se implementará en la siguiente etapa del plan."
