@@ -1,0 +1,21 @@
+{
+  "name": "estudio-reals",
+  "version": "1.0.0",
+  "description": "Motor de video local con HyperFrames, FFmpeg, Whisper y Edge TTS",
+  "private": true,
+  "scripts": {
+    "preview": "hyperframes preview",
+    "render": "hyperframes render -o exportados/reel.mp4",
+    "check": "hyperframes check",
+    "lint": "hyperframes lint",
+    "doctor": "hyperframes doctor",
+    "browser:ensure": "hyperframes browser ensure",
+    "tts": "uv run python scripts/tts.py",
+    "transcribe": "uv run python scripts/transcribe.py",
+    "media": "uv run python scripts/media.py",
+    "pipeline": "uv run python scripts/pipeline.py"
+  },
+  "dependencies": {
+    "hyperframes": "^0.10.81"
+  }
+}

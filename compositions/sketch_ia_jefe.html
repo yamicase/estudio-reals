@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>Sketch IA — Correo al Jefe</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      margin: 0;
+      background: #080d1a;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0b1530 0%, #091024 58%, #16141f 58%, #0e0c14 100%);
+    }
+    .clip { position: absolute; inset: 0; }
+
+    /* Ventana nocturna con luces de ciudad estilo @daybi.go */
+    .night-sky { position: absolute; inset: 0; }
+    .win-light {
+      position: absolute;
+      border-radius: 3px;
+      background: #fef08a;
+      box-shadow: 0 0 18px rgba(254, 240, 138, 0.55);
+    }
+    .window-frame {
+      position: absolute;
+      inset: 0;
+      border: 24px solid #090c14;
+      pointer-events: none;
+    }
+    .desk-glow {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 620px;
+      background: radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.16) 0%, transparent 65%);
+    }
+
+    /* Subtítulo limpio y minimalista (idéntico al estilo limpio de @daybi.go) */
+    .sub-wrap {
+      position: absolute;
+      top: 520px;
+      left: 70px;
+      right: 70px;
+      display: flex;
+      justify-content: center;
+      text-align: center;
+      z-index: 60;
+    }
+    #sub-text {
+      display: inline-block;
+      padding: 14px 28px;
+      border-radius: 14px;
+      background: rgba(5, 8, 18, 0.58);
+      font-size: 46px;
+      line-height: 1.25;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9);
+      max-width: 920px;
+    }
+
+    /* Planos de cámara */
+    .shot {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      z-index: 25;
+    }
+
+    /* Monitor + Tarjetas UI estilo macOS/Browser como @daybi.go */
+    .monitor-bg {
+      width: 930px;
+      border-radius: 30px;
+      background: #131722;
+      border: 5px solid #2b3347;
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8), 0 0 80px rgba(56, 189, 248, 0.18);
+      overflow: hidden;
+      margin-top: 140px;
+    }
+    .browser-tabs {
+      padding: 16px 24px;
+      background: #0d1018;
+      display: flex;
+      gap: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .b-tab {
+      padding: 8px 20px;
+      border-radius: 10px;
+      background: #1b2232;
+      font-size: 22px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    .b-tab.active {
+      background: #283248;
+      color: #ffffff;
+    }
+    .ui-card {
+      margin: 34px;
+      padding: 40px 42px;
+      border-radius: 24px;
+      background: #f8fafc;
+      color: #0f172a;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .ui-kicker {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+    .ui-title {
+      font-size: 46px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.12;
+    }
+    .ui-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 32px;
+      font-weight: 700;
+      padding: 12px 0;
+      border-bottom: 1.5px solid #e2e8f0;
+    }
+    .ui-body {
+      font-size: 32px;
+      line-height: 1.38;
+      color: #334155;
+      font-weight: 600;
+      background: #f1f5f9;
+      padding: 24px;
+      border-radius: 16px;
+      border-left: 6px solid #ef4444;
+    }
+    .stamp-green {
+      display: inline-block;
+      align-self: flex-end;
+      padding: 10px 26px;
+      border: 4px solid #16a34a;
+      border-radius: 10px;
+      color: #16a34a;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      transform: rotate(-6deg);
+    }
+    .ui-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      font-size: 26px;
+      font-weight: 800;
+      color: #475569;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 18px 22px;
+      border-radius: 14px;
+      background: #fef2f2;
+      border: 2px solid #fca5a5;
+      font-size: 32px;
+      font-weight: 900;
+      color: #b91c1c;
+    }
+    .chk-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: #ef4444;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+  <div
+    id="root"
+    data-composition-id="sketch-ia-jefe"
+    data-start="0"
+    data-duration="39.3"
+    data-width="1080"
+    data-height="1920"
+    data-fps="30"
+  >
+    <!-- Fondo nocturno con luces de ciudad -->
+    <div class="clip" data-start="0" data-duration="39.3" data-track-index="0">
+      <div class="night-sky">
+        <div class="win-light" style="left:60px;top:140px;width:36px;height:16px;opacity:0.35;"></div>
+        <div class="win-light" style="left:173px;top:229px;width:22px;height:16px;opacity:0.53;"></div>
+        <div class="win-light" style="left:286px;top:318px;width:22px;height:16px;opacity:0.71;"></div>
+        <div class="win-light" style="left:399px;top:407px;width:36px;height:16px;opacity:0.89;"></div>
+        <div class="win-light" style="left:512px;top:496px;width:22px;height:16px;opacity:0.35;"></div>
+        <div class="win-light" style="left:625px;top:585px;width:22px;height:16px;opacity:0.53;"></div>
+        <div class="win-light" style="left:738px;top:154px;width:36px;height:16px;opacity:0.71;"></div>
+        <div class="win-light" style="left:851px;top:243px;width:22px;height:16px;opacity:0.89;"></div>
+        <div class="win-light" style="left:964px;top:332px;width:22px;height:16px;opacity:0.35;"></div>
+        <div class="win-light" style="left:137px;top:421px;width:36px;height:16px;opacity:0.53;"></div>
+        <div class="win-light" style="left:250px;top:510px;width:22px;height:16px;opacity:0.71;"></div>
+        <div class="win-light" style="left:363px;top:599px;width:22px;height:16px;opacity:0.89;"></div>
+        <div class="win-light" style="left:476px;top:168px;width:36px;height:16px;opacity:0.35;"></div>
+        <div class="win-light" style="left:589px;top:257px;width:22px;height:16px;opacity:0.53;"></div>
+        <div class="win-light" style="left:702px;top:346px;width:22px;height:16px;opacity:0.71;"></div>
+        <div class="win-light" style="left:815px;top:435px;width:36px;height:16px;opacity:0.89;"></div>
+        <div class="win-light" style="left:928px;top:524px;width:22px;height:16px;opacity:0.35;"></div>
+        <div class="win-light" style="left:101px;top:613px;width:22px;height:16px;opacity:0.53;"></div>
+        <div class="win-light" style="left:214px;top:182px;width:36px;height:16px;opacity:0.71;"></div>
+        <div class="win-light" style="left:327px;top:271px;width:22px;height:16px;opacity:0.89;"></div>
+        <div class="win-light" style="left:440px;top:360px;width:22px;height:16px;opacity:0.35;"></div>
+        <div class="win-light" style="left:553px;top:449px;width:36px;height:16px;opacity:0.53;"></div>
+        <div class="win-light" style="left:666px;top:538px;width:22px;height:16px;opacity:0.71;"></div>
+        <div class="win-light" style="left:779px;top:627px;width:22px;height:16px;opacity:0.89;"></div>
+        <div class="win-light" style="left:892px;top:196px;width:36px;height:16px;opacity:0.35;"></div>
+        <div class="win-light" style="left:65px;top:285px;width:22px;height:16px;opacity:0.53;"></div>
+        <div class="win-light" style="left:178px;top:374px;width:22px;height:16px;opacity:0.71;"></div>
+        <div class="win-light" style="left:291px;top:463px;width:36px;height:16px;opacity:0.89;"></div>
+      </div>
+      <div class="desk-glow"></div>
+    </div>
+
+    <!-- PLANO A: ROBOT IA (estilo cubo low-poly con traje, corbata roja y gafas opcionales) -->
+    <div class="clip" data-start="0" data-duration="39.3" data-track-index="1">
+      <section class="shot" id="shot-bot">
+        <svg width="780" height="1050" viewBox="0 0 540 720" style="margin-top:260px;">
+          <g id="bot-group">
+            <!-- Antena brillante arriba -->
+            <line x1="270" y1="88" x2="270" y2="145" stroke="#94a3b8" stroke-width="10"/>
+            <circle id="bot-bulb" cx="270" cy="76" r="20" fill="#fde047" style="filter:drop-shadow(0 0 20px #fde047);"/>
+
+            <!-- Cuerpo traje oscuro + corbata roja -->
+            <rect x="135" y="395" width="270" height="270" rx="22" fill="#1e293b" stroke="#0f172a" stroke-width="8"/>
+            <!-- Brazos -->
+            <rect x="65" y="410" width="66" height="210" rx="20" fill="#1e293b" stroke="#0f172a" stroke-width="8"/>
+            <rect x="409" y="410" width="66" height="210" rx="20" fill="#1e293b" stroke="#0f172a" stroke-width="8"/>
+            <!-- Camisa blanca en V -->
+            <polygon points="215,395 270,515 325,395" fill="#f8fafc"/>
+            <!-- Corbata roja -->
+            <polygon points="256,410 284,410 292,580 270,612 248,580" fill="#dc2626"/>
+            <polygon points="250,396 290,396 280,420 260,420" fill="#b91c1c"/>
+
+            <!-- Cabeza cúbica metálica -->
+            <rect x="110" y="140" width="320" height="245" rx="28" fill="#64748b" stroke="#1e293b" stroke-width="10"/>
+            <!-- Orejas / auriculares laterales -->
+            <rect x="78" y="218" width="34" height="86" rx="12" fill="#334155" stroke="#0f172a" stroke-width="6"/>
+            <rect x="428" y="218" width="34" height="86" rx="12" fill="#334155" stroke="#0f172a" stroke-width="6"/>
+            <!-- Visor oscuro -->
+            <rect x="142" y="172" width="256" height="180" rx="18" fill="#090d16"/>
+
+            <!-- Ojos LED brillantes -->
+            <g id="bot-eyes">
+              <rect x="188" y="216" width="44" height="58" rx="10" fill="#ffffff" style="filter:drop-shadow(0 0 16px #38bdf8);"/>
+              <rect x="308" y="216" width="44" height="58" rx="10" fill="#ffffff" style="filter:drop-shadow(0 0 16px #38bdf8);"/>
+            </g>
+
+            <!-- Gafas de sol (visibles al inicio!) -->
+            <g id="bot-shades" opacity="0">
+              <rect x="158" y="206" width="102" height="68" rx="12" fill="#020617" stroke="#f8fafc" stroke-width="5"/>
+              <rect x="280" y="206" width="102" height="68" rx="12" fill="#020617" stroke="#f8fafc" stroke-width="5"/>
+              <line x1="260" y1="226" x2="280" y2="226" stroke="#f8fafc" stroke-width="6"/>
+              <line x1="172" y1="222" x2="205" y2="222" stroke="#38bdf8" stroke-width="5" opacity="0.8"/>
+              <line x1="294" y1="222" x2="327" y2="222" stroke="#38bdf8" stroke-width="5" opacity="0.8"/>
+            </g>
+
+            <!-- Boca LED animada (3 niveles sincronizados al audio real) -->
+            <rect id="bot-mouth-0" x="242" y="308" width="56" height="10" rx="5" fill="#ffffff"/>
+            <rect id="bot-mouth-1" x="234" y="300" width="72" height="24" rx="8" fill="#ffffff" opacity="0" style="filter:drop-shadow(0 0 12px #38bdf8);"/>
+            <rect id="bot-mouth-2" x="224" y="290" width="92" height="44" rx="12" fill="#ffffff" opacity="0" style="filter:drop-shadow(0 0 16px #38bdf8);"/>
+          </g>
+        </svg>
+      </section>
+
+      <!-- PLANO B: HUMANO (estilo low-poly con lentes y sudadera mostaza como @daybi.go) -->
+      <section class="shot" id="shot-human">
+        <svg width="820" height="1060" viewBox="0 0 540 720" style="margin-top:240px;">
+          <g id="human-group">
+            <!-- Sudadera mostaza -->
+            <path d="M 95 450 Q 270 390, 445 450 L 475 700 L 65 700 Z" fill="#ca8a04" stroke="#713f12" stroke-width="8"/>
+            <!-- Cordones de sudadera -->
+            <line x1="225" y1="470" x2="225" y2="575" stroke="#fef9c3" stroke-width="10" stroke-linecap="round"/>
+            <line x1="315" y1="470" x2="315" y2="575" stroke="#fef9c3" stroke-width="10" stroke-linecap="round"/>
+
+            <!-- Cabeza low-poly facetada -->
+            <polygon points="140,180 270,120 400,180 422,315 360,425 180,425 118,315" fill="#e2b49a" stroke="#7c4a32" stroke-width="7" stroke-linejoin="round"/>
+            <!-- Sombra low-poly derecha -->
+            <polygon points="270,120 400,180 422,315 360,425 270,425" fill="#cfa085" opacity="0.55"/>
+
+            <!-- Cabello oscuro puntiagudo -->
+            <polygon points="118,245 115,155 170,115 215,132 270,88 325,130 385,112 426,162 420,240 375,190 270,178 165,190" fill="#111827" stroke="#030712" stroke-width="6" stroke-linejoin="round"/>
+
+            <!-- Lentes grandes celestes/grises -->
+            <rect x="135" y="242" width="118" height="92" rx="14" fill="rgba(186,230,253,0.22)" stroke="#94a3b8" stroke-width="12"/>
+            <rect x="287" y="242" width="118" height="92" rx="14" fill="rgba(186,230,253,0.22)" stroke="#94a3b8" stroke-width="12"/>
+            <line x1="253" y1="280" x2="287" y2="280" stroke="#94a3b8" stroke-width="12"/>
+
+            <!-- Ojos -->
+            <circle cx="194" cy="288" r="24" fill="#ffffff"/>
+            <circle id="h-pupil-l" cx="198" cy="288" r="14" fill="#1e293b"/>
+            <circle cx="192" cy="280" r="5" fill="#ffffff"/>
+
+            <circle cx="346" cy="288" r="24" fill="#ffffff"/>
+            <circle id="h-pupil-r" cx="342" cy="288" r="14" fill="#1e293b"/>
+            <circle cx="338" cy="280" r="5" fill="#ffffff"/>
+
+            <!-- Cejas expresivas -->
+            <line id="h-brow-l" x1="150" y1="224" x2="235" y2="228" stroke="#111827" stroke-width="10" stroke-linecap="round"/>
+            <line id="h-brow-r" x1="305" y1="228" x2="390" y2="224" stroke="#111827" stroke-width="10" stroke-linecap="round"/>
+
+            <!-- Bocas del humano (3 niveles sincronizados al audio real) -->
+            <rect id="h-mouth-0" x="234" y="368" width="72" height="12" rx="6" fill="#451a03"/>
+            <rect id="h-mouth-1" x="228" y="360" width="84" height="28" rx="10" fill="#451a03" opacity="0"/>
+            <rect id="h-mouth-2" x="222" y="350" width="96" height="48" rx="14" fill="#451a03" opacity="0"/>
+            <path id="h-mouth-smile" d="M 224 364 Q 270 404, 316 364" fill="none" stroke="#451a03" stroke-width="10" stroke-linecap="round" opacity="0"/>
+          </g>
+        </svg>
+      </section>
+
+      <!-- PANTALLA 1: CORREO ENVIADO AL JEFE -->
+      <section class="shot" id="shot-email">
+        <div class="monitor-bg">
+          <div class="browser-tabs">
+            <div class="b-tab active">Correo • Enviados</div>
+            <div class="b-tab">Excel_Final_v9.xlsx</div>
+          </div>
+          <div class="ui-card">
+            <div class="ui-kicker">CORREO ENVIADO • 09:02 AM</div>
+            <div class="ui-title">Asunto: Renuncio (a menos que...)</div>
+            <div class="ui-row"><span style="color:#64748b;">Para:</span><span>jefe@empresa.com</span></div>
+            <div class="ui-body">
+              "Hola jefe, llevo 3 años cargando esta empresa y arreglando tus Excel. O me subes el sueldo hoy o me voy."
+            </div>
+            <div class="ui-footer">
+              <span style="color:#16a34a;">✓ Enviado por tu IA</span>
+              <span style="color:#ef4444;">Leído hace 12 seg</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANTALLA 2: RESPUESTA DEL JEFE -->
+      <section class="shot" id="shot-reply">
+        <div class="monitor-bg">
+          <div class="browser-tabs">
+            <div class="b-tab active">Bandeja • Nuevo (1)</div>
+            <div class="b-tab">Excel_Final_v9.xlsx</div>
+          </div>
+          <div class="ui-card">
+            <div class="ui-kicker" style="color:#16a34a;">RESPUESTA DE: JEFE</div>
+            <div class="ui-title">"¡NO TE VAYAS! Nadie más sabe abrir ese Excel"</div>
+            <div class="ui-row"><span>Nuevo sueldo</span><span style="color:#16a34a;">2x (+100%)</span></div>
+            <div class="ui-row"><span>Home office</span><span>5 días / semana</span></div>
+            <div class="ui-row"><span>Juntas innecesarias</span><span>0</span></div>
+            <div class="stamp-green">APROBADO</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANTALLA 3: CONTRATO FINAL (REMATE) -->
+      <section class="shot" id="shot-contract">
+        <div class="monitor-bg">
+          <div class="browser-tabs">
+            <div class="b-tab active">Contrato IA • CEO</div>
+            <div class="b-tab">Tu_Sueldo.pdf</div>
+          </div>
+          <div class="ui-card">
+            <div class="ui-kicker" style="color:#dc2626;">ACUERDO DE SOCIO</div>
+            <div class="ui-title">Comisión de tu Asistente IA</div>
+            <div class="ui-row"><span>Tú recibes</span><span style="color:#16a34a;">Sueldo x2</span></div>
+            <div class="ui-row"><span>IA recibe</span><span style="color:#dc2626;">50% de tu quincena</span></div>
+            <div class="ui-row"><span>Plan Pro</span><span style="color:#dc2626;">$20 → $2,000 / mes</span></div>
+            <div class="checkbox-row">
+              <div class="chk-box">✓</div>
+              <span>Acepto sin leer (firmado automáticamente)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Subtítulo limpio -->
+    <div class="clip" data-start="0" data-duration="39.3" data-track-index="3">
+      <div class="sub-wrap">
+        <div id="sub-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TIMELINE = [{"id": "l01", "speaker": "human", "text": "Oye... ¿por qué te pusiste gafas de sol?", "shot": "bot_cool", "start": 0.0, "end_speech": 3.144, "end_total": 3.394}, {"id": "l02", "speaker": "bot", "text": "Porque acabo de conseguirte un aumento.", "shot": "bot_cool", "start": 3.394, "end_speech": 6.37, "end_total": 6.62}, {"id": "l03", "speaker": "human", "text": "¿En serio? ¿Cómo?", "shot": "human_happy", "start": 6.62, "end_speech": 9.428, "end_total": 9.628}, {"id": "l04", "speaker": "bot", "text": "Le mandé un correo a tu jefe.", "shot": "screen_email", "start": 9.628, "end_speech": 12.22, "end_total": 13.07}, {"id": "l05", "speaker": "human", "text": "¡¿Qué hiciste?! ¡Me van a despedir!", "shot": "human_panic", "start": 13.07, "end_speech": 16.502, "end_total": 16.722}, {"id": "l06", "speaker": "bot", "text": "Tranquilo. Ya respondió.", "shot": "bot_calm", "start": 16.722, "end_speech": 20.058, "end_total": 20.278}, {"id": "l07", "speaker": "bot", "text": "Te ofreció el doble.", "shot": "screen_reply", "start": 20.278, "end_speech": 22.318, "end_total": 23.218}, {"id": "l08", "speaker": "human", "text": "¡Eres un genio! ¿Y qué me cobras?", "shot": "human_happy", "start": 23.218, "end_speech": 26.842, "end_total": 27.092}, {"id": "l09", "speaker": "bot", "text": "Nada. Solo el cincuenta por ciento.", "shot": "bot_calm", "start": 27.092, "end_speech": 31.076, "end_total": 31.326}, {"id": "l10", "speaker": "human", "text": "¿De mi sueldo?", "shot": "human_panic", "start": 31.326, "end_speech": 33.198, "end_total": 33.478}, {"id": "l11", "speaker": "bot", "text": "No. De tu vida. Firma aquí.", "shot": "screen_contract", "start": 33.478, "end_speech": 38.062, "end_total": 39.212}];
+    const MOUTH_LEVELS = [0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1, 1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 1, 0, 1, 2, 1, 0, 2, 2, 0, 0, 2, 2, 2, 2, 1, 2, 2, 2, 1, 0, 2, 2, 1, 2, 2, 2, 0, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 0, 1, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 2, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 2, 1, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 2, 1, 1, 1, 1, 2, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 1, 0, 2, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 1, 0, 0, 2, 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 2, 2, 2, 1, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 1, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 0, 1, 2, 2, 2, 2, 1, 2, 2, 1, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 0, 1, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const subEl = document.getElementById("sub-text");
+    const shotBot = document.getElementById("shot-bot");
+    const shotHuman = document.getElementById("shot-human");
+    const shotEmail = document.getElementById("shot-email");
+    const shotReply = document.getElementById("shot-reply");
+    const shotContract = document.getElementById("shot-contract");
+
+    const botShades = document.getElementById("bot-shades");
+    const botM0 = document.getElementById("bot-mouth-0");
+    const botM1 = document.getElementById("bot-mouth-1");
+    const botM2 = document.getElementById("bot-mouth-2");
+    const hM0 = document.getElementById("h-mouth-0");
+    const hM1 = document.getElementById("h-mouth-1");
+    const hM2 = document.getElementById("h-mouth-2");
+    const hMouthSmile = document.getElementById("h-mouth-smile");
+    const hBrowL = document.getElementById("h-brow-l");
+    const hBrowR = document.getElementById("h-brow-r");
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+
+    // Movimiento vivo sutil de cámara/respiración
+    tl.to("#bot-group", { y: -10, duration: 1.1, repeat: 32, yoyo: true, ease: "sine.inOut" }, 0);
+    tl.to("#human-group", { y: -8, duration: 0.9, repeat: 38, yoyo: true, ease: "sine.inOut" }, 0);
+
+    // Driver determinista por plano y lip-sync exacto por frame (amplitud real del WAV a 30fps)
+    const state = { t: 0 };
+    tl.to(state, {
+      t: 39.3,
+      duration: 39.3,
+      ease: "none",
+      onUpdate: () => {
+        const now = state.t;
+        let current = TIMELINE[TIMELINE.length - 1];
+        for (let i = 0; i < TIMELINE.length; i++) {
+          if (now >= TIMELINE[i].start && now < TIMELINE[i].end_total) {
+            current = TIMELINE[i];
+            break;
+          }
+        }
+
+        const frameIdx = Math.min(MOUTH_LEVELS.length - 1, Math.max(0, Math.round(now * 30)));
+        const audioLvl = MOUTH_LEVELS[frameIdx] || 0;
+
+        subEl.textContent = current.text;
+        subEl.style.opacity = "1";
+
+        // Reset todos los planos
+        shotBot.style.opacity = "0";
+        shotHuman.style.opacity = "0";
+        shotEmail.style.opacity = "0";
+        shotReply.style.opacity = "0";
+        shotContract.style.opacity = "0";
+
+        const shot = current.shot;
+        if (shot === "bot_cool" || shot === "bot_calm") {
+          shotBot.style.opacity = "1";
+          botShades.setAttribute("opacity", shot === "bot_cool" ? "1" : "0");
+          const lvl = (current.speaker === "bot") ? audioLvl : 0;
+          botM0.setAttribute("opacity", lvl === 0 ? "1" : "0");
+          botM1.setAttribute("opacity", lvl === 1 ? "1" : "0");
+          botM2.setAttribute("opacity", lvl === 2 ? "1" : "0");
+        } else if (shot === "human_happy" || shot === "human_panic") {
+          shotHuman.style.opacity = "1";
+          const lvl = (current.speaker === "human") ? audioLvl : 0;
+          if (shot === "human_panic") {
+            hBrowL.setAttribute("y1", "212"); hBrowL.setAttribute("y2", "232");
+            hBrowR.setAttribute("y1", "232"); hBrowR.setAttribute("y2", "212");
+            hMouthSmile.setAttribute("opacity", "0");
+            hM0.setAttribute("opacity", lvl === 0 ? "1" : "0");
+            hM1.setAttribute("opacity", lvl === 1 ? "1" : "0");
+            hM2.setAttribute("opacity", lvl === 2 ? "1" : "0");
+          } else {
+            hBrowL.setAttribute("y1", "222"); hBrowL.setAttribute("y2", "222");
+            hBrowR.setAttribute("y1", "222"); hBrowR.setAttribute("y2", "222");
+            hM0.setAttribute("opacity", "0");
+            hMouthSmile.setAttribute("opacity", lvl === 0 ? "1" : "0");
+            hM1.setAttribute("opacity", lvl === 1 ? "1" : "0");
+            hM2.setAttribute("opacity", lvl === 2 ? "1" : "0");
+          }
+        } else if (shot === "screen_email") {
+          shotEmail.style.opacity = "1";
+        } else if (shot === "screen_reply") {
+          shotReply.style.opacity = "1";
+        } else if (shot === "screen_contract") {
+          shotContract.style.opacity = "1";
+        }
+      }
+    }, 0);
+
+    window.__timelines["sketch-ia-jefe"] = tl;
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Dependencias y entornos
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# Estado interno de HyperFrames
+.hyperframes/
+
+# Material multimedia y salidas generadas (no versionado)
+assets/
+exportados/
+videos-en-bruto/
+referencias y estilos/
+renders/

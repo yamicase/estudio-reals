@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>5 Datos del Espacio — Reel 60s</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      margin: 0;
+      background: #040712;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #050816;
+    }
+    .clip {
+      position: absolute;
+      inset: 0;
+    }
+    #bg-gradient {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 25%, #1e1b4b 0%, #090d1f 55%, #03050c 100%);
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.48;
+    }
+    #orb-a {
+      width: 740px;
+      height: 740px;
+      background: #4f46e5;
+      top: -160px;
+      right: -180px;
+    }
+    #orb-b {
+      width: 680px;
+      height: 680px;
+      background: #db2777;
+      bottom: 120px;
+      left: -200px;
+    }
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 12px rgba(255,255,255,0.85);
+    }
+    .progress-track {
+      position: absolute;
+      top: 56px;
+      left: 64px;
+      right: 64px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      overflow: hidden;
+      z-index: 40;
+    }
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #fde047);
+    }
+    .brand-pill {
+      position: absolute;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 14px 34px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      z-index: 35;
+    }
+    .scene {
+      position: absolute;
+      inset: 190px 72px 460px 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 34px;
+      opacity: 0;
+      z-index: 20;
+    }
+    .num-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 36px;
+      border-radius: 999px;
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.12);
+      border: 2px solid rgba(255,255,255,0.3);
+      color: #fde047;
+    }
+    .scene-title {
+      font-size: 92px;
+      line-height: 1.04;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      text-shadow: 0 12px 40px rgba(0,0,0,0.55);
+    }
+    .scene-sub {
+      font-size: 42px;
+      line-height: 1.3;
+      color: #cbd5e1;
+      font-weight: 600;
+      max-width: 860px;
+    }
+    .visual-stage {
+      position: relative;
+      width: 440px;
+      height: 440px;
+      display: grid;
+      place-items: center;
+      margin: 8px 0;
+    }
+    /* Planet & Cosmic Visuals */
+    .planet-neptune {
+      width: 310px;
+      height: 310px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 28%, #7dd3fc 0%, #2563eb 45%, #1e1b4b 92%);
+      box-shadow: 0 0 90px rgba(56, 189, 248, 0.55), inset -35px -35px 60px rgba(0,0,0,0.55);
+    }
+    .diamond {
+      position: absolute;
+      top: -60px;
+      background: linear-gradient(135deg, #ffffff 0%, #67e8f9 55%, #38bdf8 100%);
+      transform: rotate(45deg);
+      box-shadow: 0 0 24px rgba(103, 232, 249, 0.9);
+      opacity: 0;
+    }
+    .planet-venus {
+      width: 270px;
+      height: 270px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #fef08a 0%, #f59e0b 48%, #7c2d12 95%);
+      box-shadow: 0 0 95px rgba(245, 158, 11, 0.55), inset -30px -30px 50px rgba(0,0,0,0.45);
+    }
+    .orbit-ring {
+      position: absolute;
+      width: 410px;
+      height: 410px;
+      border-radius: 50%;
+      border: 5px dashed rgba(253, 224, 71, 0.55);
+    }
+    .orbit-dot {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #fde047;
+      box-shadow: 0 0 26px #fde047;
+    }
+    .neutron-core {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #c084fc 45%, #4c1d95 85%);
+      box-shadow: 0 0 110px #c084fc, 0 0 40px #ffffff;
+    }
+    .neutron-pulse {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: 6px solid rgba(216, 180, 254, 0.8);
+    }
+    .stat-pill {
+      padding: 20px 44px;
+      border-radius: 28px;
+      background: rgba(168, 85, 247, 0.22);
+      border: 3px solid rgba(216, 180, 254, 0.65);
+      font-size: 46px;
+      font-weight: 900;
+      color: #f5d0fe;
+    }
+    .nebula-cloud {
+      width: 340px;
+      height: 340px;
+      border-radius: 44% 56% 62% 38% / 48% 42% 58% 52%;
+      background: radial-gradient(circle at 35% 35%, #fda4af 0%, #ec4899 42%, #7e22ce 78%, rgba(15,23,42,0) 100%);
+      filter: blur(8px);
+      box-shadow: 0 0 110px rgba(236, 72, 153, 0.7);
+    }
+    .planet-moon {
+      width: 310px;
+      height: 310px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #f8fafc 0%, #94a3b8 55%, #334155 95%);
+      box-shadow: 0 0 85px rgba(226, 232, 240, 0.45), inset -36px -36px 55px rgba(15, 23, 42, 0.55);
+      position: relative;
+    }
+    .crater {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(51, 65, 85, 0.35);
+      box-shadow: inset 4px 4px 10px rgba(15, 23, 42, 0.45);
+    }
+    .cta-card {
+      padding: 44px 56px;
+      border-radius: 44px;
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.35), rgba(236, 72, 153, 0.35));
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+    }
+    .cta-btn {
+      padding: 24px 56px;
+      border-radius: 999px;
+      background: #fde047;
+      color: #090d1f;
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    /* Dynamic Karaoke Captions */
+    .caption-zone {
+      position: absolute;
+      left: 56px;
+      right: 56px;
+      bottom: 165px;
+      min-height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .caption-box {
+      padding: 28px 42px;
+      border-radius: 34px;
+      background: rgba(5, 8, 22, 0.82);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      max-width: 960px;
+    }
+    #caption-line {
+      font-size: 58px;
+      line-height: 1.28;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: 26px;
+      row-gap: 10px;
+    }
+    .cap-word {
+      display: inline-block;
+      padding: 0 6px;
+      color: #ffffff;
+      text-shadow: 0 6px 18px rgba(0,0,0,0.85);
+    }
+    .cap-word.active {
+      color: #fde047;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+  <div
+    id="root"
+    data-composition-id="reel-espacio-60s"
+    data-start="0"
+    data-duration="65.2"
+    data-width="1080"
+    data-height="1920"
+    data-fps="30"
+  >
+    <!-- Fondo animado -->
+    <div class="clip" data-start="0" data-duration="65.2" data-track-index="0">
+      <div id="bg-gradient"></div>
+      <div class="orb" id="orb-a"></div>
+      <div class="orb" id="orb-b"></div>
+      <div class="star" id="star-0" style="left:63px;top:111px;width:3px;height:3px;opacity:0.25;"></div>
+      <div class="star" id="star-1" style="left:260px;top:424px;width:5px;height:5px;opacity:0.43;"></div>
+      <div class="star" id="star-2" style="left:457px;top:737px;width:7px;height:7px;opacity:0.61;"></div>
+      <div class="star" id="star-3" style="left:654px;top:1050px;width:9px;height:9px;opacity:0.79;"></div>
+      <div class="star" id="star-4" style="left:851px;top:1363px;width:11px;height:11px;opacity:0.25;"></div>
+      <div class="star" id="star-5" style="left:1048px;top:1676px;width:3px;height:3px;opacity:0.43;"></div>
+      <div class="star" id="star-6" style="left:205px;top:149px;width:5px;height:5px;opacity:0.61;"></div>
+      <div class="star" id="star-7" style="left:402px;top:462px;width:7px;height:7px;opacity:0.79;"></div>
+      <div class="star" id="star-8" style="left:599px;top:775px;width:9px;height:9px;opacity:0.25;"></div>
+      <div class="star" id="star-9" style="left:796px;top:1088px;width:11px;height:11px;opacity:0.43;"></div>
+      <div class="star" id="star-10" style="left:993px;top:1401px;width:3px;height:3px;opacity:0.61;"></div>
+      <div class="star" id="star-11" style="left:150px;top:1714px;width:5px;height:5px;opacity:0.79;"></div>
+      <div class="star" id="star-12" style="left:347px;top:187px;width:7px;height:7px;opacity:0.25;"></div>
+      <div class="star" id="star-13" style="left:544px;top:500px;width:9px;height:9px;opacity:0.43;"></div>
+      <div class="star" id="star-14" style="left:741px;top:813px;width:11px;height:11px;opacity:0.61;"></div>
+      <div class="star" id="star-15" style="left:938px;top:1126px;width:3px;height:3px;opacity:0.79;"></div>
+      <div class="star" id="star-16" style="left:95px;top:1439px;width:5px;height:5px;opacity:0.25;"></div>
+      <div class="star" id="star-17" style="left:292px;top:1752px;width:7px;height:7px;opacity:0.43;"></div>
+      <div class="star" id="star-18" style="left:489px;top:225px;width:9px;height:9px;opacity:0.61;"></div>
+      <div class="star" id="star-19" style="left:686px;top:538px;width:11px;height:11px;opacity:0.79;"></div>
+      <div class="star" id="star-20" style="left:883px;top:851px;width:3px;height:3px;opacity:0.25;"></div>
+      <div class="star" id="star-21" style="left:40px;top:1164px;width:5px;height:5px;opacity:0.43;"></div>
+      <div class="star" id="star-22" style="left:237px;top:1477px;width:7px;height:7px;opacity:0.61;"></div>
+      <div class="star" id="star-23" style="left:434px;top:1790px;width:9px;height:9px;opacity:0.79;"></div>
+      <div class="star" id="star-24" style="left:631px;top:263px;width:11px;height:11px;opacity:0.25;"></div>
+      <div class="star" id="star-25" style="left:828px;top:576px;width:3px;height:3px;opacity:0.43;"></div>
+      <div class="star" id="star-26" style="left:1025px;top:889px;width:5px;height:5px;opacity:0.61;"></div>
+      <div class="star" id="star-27" style="left:182px;top:1202px;width:7px;height:7px;opacity:0.79;"></div>
+      <div class="star" id="star-28" style="left:379px;top:1515px;width:9px;height:9px;opacity:0.25;"></div>
+      <div class="star" id="star-29" style="left:576px;top:1828px;width:11px;height:11px;opacity:0.43;"></div>
+      <div class="star" id="star-30" style="left:773px;top:301px;width:3px;height:3px;opacity:0.61;"></div>
+      <div class="star" id="star-31" style="left:970px;top:614px;width:5px;height:5px;opacity:0.79;"></div>
+      <div class="star" id="star-32" style="left:127px;top:927px;width:7px;height:7px;opacity:0.25;"></div>
+      <div class="star" id="star-33" style="left:324px;top:1240px;width:9px;height:9px;opacity:0.43;"></div>
+      <div class="star" id="star-34" style="left:521px;top:1553px;width:11px;height:11px;opacity:0.61;"></div>
+      <div class="star" id="star-35" style="left:718px;top:1866px;width:3px;height:3px;opacity:0.79;"></div>
+      <div class="star" id="star-36" style="left:915px;top:339px;width:5px;height:5px;opacity:0.25;"></div>
+      <div class="star" id="star-37" style="left:72px;top:652px;width:7px;height:7px;opacity:0.43;"></div>
+      <div class="star" id="star-38" style="left:269px;top:965px;width:9px;height:9px;opacity:0.61;"></div>
+      <div class="star" id="star-39" style="left:466px;top:1278px;width:11px;height:11px;opacity:0.79;"></div>
+      <div class="star" id="star-40" style="left:663px;top:1591px;width:3px;height:3px;opacity:0.25;"></div>
+      <div class="star" id="star-41" style="left:860px;top:64px;width:5px;height:5px;opacity:0.43;"></div>
+      <div class="star" id="star-42" style="left:1057px;top:377px;width:7px;height:7px;opacity:0.61;"></div>
+      <div class="star" id="star-43" style="left:214px;top:690px;width:9px;height:9px;opacity:0.79;"></div>
+      <div class="star" id="star-44" style="left:411px;top:1003px;width:11px;height:11px;opacity:0.25;"></div>
+    </div>
+
+    <!-- UI persistente -->
+    <div class="clip" data-start="0" data-duration="65.2" data-track-index="2">
+      <div class="progress-track"><div id="progress-fill"></div></div>
+      <div class="brand-pill">ESTUDIO REALS • COSMOS</div>
+    </div>
+
+    <!-- Escenas sincronizadas -->
+    <div class="clip" data-start="0" data-duration="65.2" data-track-index="1">
+      <!-- HOOK: 0.0 - 5.2s -->
+      <section class="scene" id="scene-hook">
+        <div class="num-badge">100% REAL</div>
+        <h1 class="scene-title" style="font-size:108px;">5 DATOS DEL ESPACIO</h1>
+        <p class="scene-sub">Que parecen ciencia ficción, pero son reales</p>
+      </section>
+
+      <!-- DATO 1: 5.2 - 16.2s -->
+      <section class="scene" id="scene-1">
+        <div class="num-badge">DATO 01</div>
+        <div class="visual-stage">
+          <div class="planet-neptune" id="neptune"></div>
+          <div class="diamond" id="dm-0" style="left:120px;width:20px;height:20px;"></div>
+        <div class="diamond" id="dm-1" style="left:183px;width:30px;height:30px;"></div>
+        <div class="diamond" id="dm-2" style="left:246px;width:40px;height:40px;"></div>
+        <div class="diamond" id="dm-3" style="left:309px;width:50px;height:50px;"></div>
+        <div class="diamond" id="dm-4" style="left:372px;width:20px;height:20px;"></div>
+        <div class="diamond" id="dm-5" style="left:435px;width:30px;height:30px;"></div>
+        <div class="diamond" id="dm-6" style="left:498px;width:40px;height:40px;"></div>
+        <div class="diamond" id="dm-7" style="left:561px;width:50px;height:50px;"></div>
+        <div class="diamond" id="dm-8" style="left:624px;width:20px;height:20px;"></div>
+        <div class="diamond" id="dm-9" style="left:687px;width:30px;height:30px;"></div>
+        <div class="diamond" id="dm-10" style="left:750px;width:40px;height:40px;"></div>
+        <div class="diamond" id="dm-11" style="left:813px;width:50px;height:50px;"></div>
+        <div class="diamond" id="dm-12" style="left:876px;width:20px;height:20px;"></div>
+        <div class="diamond" id="dm-13" style="left:939px;width:30px;height:30px;"></div>
+        </div>
+        <h2 class="scene-title">LLUEVEN DIAMANTES</h2>
+        <p class="scene-sub">Neptuno y Urano comprimen carbono en cristales gigantes</p>
+      </section>
+
+      <!-- DATO 2: 16.2 - 26.4s -->
+      <section class="scene" id="scene-2">
+        <div class="num-badge">DATO 02</div>
+        <div class="visual-stage">
+          <div class="orbit-ring" id="venus-orbit"><div class="orbit-dot"></div></div>
+          <div class="planet-venus" id="venus"></div>
+        </div>
+        <h2 class="scene-title">1 DÍA &gt; 1 AÑO</h2>
+        <p class="scene-sub">Venus rota más lento de lo que orbita al Sol</p>
+      </section>
+
+      <!-- DATO 3: 26.4 - 36.5s -->
+      <section class="scene" id="scene-3">
+        <div class="num-badge">DATO 03</div>
+        <div class="visual-stage">
+          <div class="neutron-pulse" id="np-1"></div>
+          <div class="neutron-pulse" id="np-2"></div>
+          <div class="neutron-core" id="neutron"></div>
+        </div>
+        <h2 class="scene-title">ESTRELLA DE NEUTRONES</h2>
+        <div class="stat-pill">1,000,000,000 TONELADAS</div>
+      </section>
+
+      <!-- DATO 4: 36.5 - 45.4s -->
+      <section class="scene" id="scene-4">
+        <div class="num-badge">DATO 04</div>
+        <div class="visual-stage">
+          <div class="nebula-cloud" id="nebula"></div>
+        </div>
+        <h2 class="scene-title">SAGITARIO B2</h2>
+        <p class="scene-sub">Una nube espacial gigante con aroma a frambuesas</p>
+      </section>
+
+      <!-- DATO 5: 45.4 - 53.2s -->
+      <section class="scene" id="scene-5">
+        <div class="num-badge">DATO 05</div>
+        <div class="visual-stage">
+          <div class="planet-moon" id="moon">
+            <div class="crater" style="width:74px;height:74px;top:64px;left:58px;"></div>
+            <div class="crater" style="width:52px;height:52px;top:175px;left:180px;"></div>
+            <div class="crater" style="width:40px;height:40px;top:98px;left:210px;"></div>
+          </div>
+        </div>
+        <h2 class="scene-title">HUELLAS ETERNAS</h2>
+        <p class="scene-sub">Sin viento ni agua, durarán millones de años</p>
+      </section>
+
+      <!-- OUTRO: 53.2 - 60.0s -->
+      <section class="scene" id="scene-outro">
+        <div class="cta-card" id="cta-card">
+          <div class="num-badge">¿CUÁL TE SORPRENDIÓ MÁS?</div>
+          <h2 class="scene-title" style="font-size:86px;">GUARDA ESTE VIDEO</h2>
+          <div class="cta-btn" id="cta-btn">SÍGUENOS PARA MÁS</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Subtítulos Karaoke sincronizados con Whisper -->
+    <div class="clip" data-start="0" data-duration="65.2" data-track-index="3">
+      <div class="caption-zone">
+        <div class="caption-box" id="caption-box">
+          <div id="caption-line"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CAPTION_CHUNKS = [{"start": 0.0, "end": 0.98, "words": [{"word": "5", "start": 0.0, "end": 0.48}, {"word": "datos", "start": 0.48, "end": 0.78}, {"word": "del", "start": 0.78, "end": 0.98}]}, {"start": 0.98, "end": 1.94, "words": [{"word": "espacio", "start": 0.98, "end": 1.32}, {"word": "que", "start": 1.32, "end": 1.56}, {"word": "parecen", "start": 1.56, "end": 1.94}]}, {"start": 1.94, "end": 3.02, "words": [{"word": "pura", "start": 1.94, "end": 2.28}, {"word": "ciencia", "start": 2.28, "end": 2.6}, {"word": "ficción,", "start": 2.6, "end": 3.02}]}, {"start": 3.38, "end": 4.04, "words": [{"word": "pero", "start": 3.38, "end": 3.54}, {"word": "son", "start": 3.54, "end": 3.78}, {"word": "100", "start": 3.78, "end": 4.04}]}, {"start": 4.04, "end": 6.38, "words": [{"word": "%", "start": 4.04, "end": 4.6}, {"word": "reales.", "start": 4.6, "end": 5.2}, {"word": "Número", "start": 5.94, "end": 6.38}]}, {"start": 6.38, "end": 7.2, "words": [{"word": "1,", "start": 6.38, "end": 6.62}, {"word": "en", "start": 7.0, "end": 7.08}, {"word": "los", "start": 7.08, "end": 7.2}]}, {"start": 7.2, "end": 8.3, "words": [{"word": "planetas", "start": 7.2, "end": 7.66}, {"word": "Neptuno", "start": 7.66, "end": 8.08}, {"word": "y", "start": 8.08, "end": 8.3}]}, {"start": 8.3, "end": 9.66, "words": [{"word": "Urano", "start": 8.3, "end": 8.56}, {"word": "literalmente", "start": 8.56, "end": 9.36}, {"word": "llueven", "start": 9.36, "end": 9.66}]}, {"start": 9.66, "end": 11.7, "words": [{"word": "diamantes.", "start": 9.66, "end": 10.24}, {"word": "La", "start": 11.16, "end": 11.38}, {"word": "presión", "start": 11.38, "end": 11.7}]}, {"start": 11.7, "end": 12.38, "words": [{"word": "extrema", "start": 11.7, "end": 12.14}, {"word": "en", "start": 12.14, "end": 12.22}, {"word": "sus", "start": 12.22, "end": 12.38}]}, {"start": 12.38, "end": 13.52, "words": [{"word": "atmósferas", "start": 12.38, "end": 12.92}, {"word": "comprime", "start": 12.92, "end": 13.38}, {"word": "el", "start": 13.38, "end": 13.52}]}, {"start": 13.52, "end": 14.82, "words": [{"word": "carbono", "start": 13.52, "end": 13.82}, {"word": "hasta", "start": 13.82, "end": 14.18}, {"word": "convertirlo", "start": 14.18, "end": 14.82}]}, {"start": 14.82, "end": 15.86, "words": [{"word": "en", "start": 14.82, "end": 14.9}, {"word": "cristales", "start": 14.9, "end": 15.34}, {"word": "gigantes", "start": 15.34, "end": 15.86}]}, {"start": 15.86, "end": 16.66, "words": [{"word": "que", "start": 15.86, "end": 16.12}, {"word": "caen", "start": 16.12, "end": 16.44}, {"word": "hacia", "start": 16.44, "end": 16.66}]}, {"start": 16.66, "end": 18.42, "words": [{"word": "el", "start": 16.66, "end": 16.8}, {"word": "núcleo.", "start": 16.8, "end": 17.28}, {"word": "Número", "start": 17.94, "end": 18.42}]}, {"start": 18.42, "end": 19.34, "words": [{"word": "2,", "start": 18.42, "end": 18.68}, {"word": "un", "start": 19.0, "end": 19.14}, {"word": "solo", "start": 19.14, "end": 19.34}]}, {"start": 19.34, "end": 19.92, "words": [{"word": "día", "start": 19.34, "end": 19.58}, {"word": "en", "start": 19.58, "end": 19.74}, {"word": "Venus", "start": 19.74, "end": 19.92}]}, {"start": 19.92, "end": 20.7, "words": [{"word": "dura", "start": 19.92, "end": 20.26}, {"word": "más", "start": 20.26, "end": 20.52}, {"word": "que", "start": 20.52, "end": 20.7}]}, {"start": 20.7, "end": 21.4, "words": [{"word": "un", "start": 20.7, "end": 20.88}, {"word": "año", "start": 20.88, "end": 21.04}, {"word": "entero", "start": 21.04, "end": 21.4}]}, {"start": 21.4, "end": 23.08, "words": [{"word": "en", "start": 21.4, "end": 21.54}, {"word": "Venus.", "start": 21.54, "end": 21.8}, {"word": "Gira", "start": 22.82, "end": 23.08}]}, {"start": 23.08, "end": 23.86, "words": [{"word": "tan", "start": 23.08, "end": 23.3}, {"word": "lento", "start": 23.3, "end": 23.6}, {"word": "sobre", "start": 23.6, "end": 23.86}]}, {"start": 23.86, "end": 24.52, "words": [{"word": "su", "start": 23.86, "end": 24.02}, {"word": "propio", "start": 24.02, "end": 24.32}, {"word": "eje", "start": 24.32, "end": 24.52}]}, {"start": 24.52, "end": 25.46, "words": [{"word": "que", "start": 24.52, "end": 24.8}, {"word": "completa", "start": 24.8, "end": 25.16}, {"word": "una", "start": 25.16, "end": 25.46}]}, {"start": 25.46, "end": 26.44, "words": [{"word": "vuelta", "start": 25.46, "end": 25.62}, {"word": "alrededor", "start": 25.62, "end": 26.12}, {"word": "del", "start": 26.12, "end": 26.44}]}, {"start": 26.44, "end": 27.08, "words": [{"word": "Sol", "start": 26.44, "end": 26.62}, {"word": "antes", "start": 26.62, "end": 26.96}, {"word": "de", "start": 26.96, "end": 27.08}]}, {"start": 27.08, "end": 27.88, "words": [{"word": "terminar", "start": 27.08, "end": 27.5}, {"word": "un", "start": 27.5, "end": 27.68}, {"word": "solo", "start": 27.68, "end": 27.88}]}, {"start": 27.88, "end": 29.8, "words": [{"word": "giro.", "start": 27.88, "end": 28.28}, {"word": "Número", "start": 29.0, "end": 29.56}, {"word": "3,", "start": 29.56, "end": 29.8}]}, {"start": 30.18, "end": 31.1, "words": [{"word": "una", "start": 30.18, "end": 30.34}, {"word": "cucharadita", "start": 30.34, "end": 30.94}, {"word": "de", "start": 30.94, "end": 31.1}]}, {"start": 31.1, "end": 31.78, "words": [{"word": "una", "start": 31.1, "end": 31.26}, {"word": "estrella", "start": 31.26, "end": 31.62}, {"word": "de", "start": 31.62, "end": 31.78}]}, {"start": 31.78, "end": 33.06, "words": [{"word": "neutrones", "start": 31.78, "end": 32.18}, {"word": "pesaría", "start": 32.18, "end": 32.7}, {"word": "cerca", "start": 32.7, "end": 33.06}]}, {"start": 33.06, "end": 33.76, "words": [{"word": "de", "start": 33.06, "end": 33.24}, {"word": "1000", "start": 33.24, "end": 33.4}, {"word": "millones", "start": 33.4, "end": 33.76}]}, {"start": 33.76, "end": 34.62, "words": [{"word": "de", "start": 33.76, "end": 33.98}, {"word": "toneladas", "start": 33.98, "end": 34.42}, {"word": "en", "start": 34.42, "end": 34.62}]}, {"start": 34.62, "end": 35.6, "words": [{"word": "la", "start": 34.62, "end": 34.72}, {"word": "Tierra,", "start": 34.72, "end": 35.04}, {"word": "casi", "start": 35.46, "end": 35.6}]}, {"start": 35.6, "end": 36.3, "words": [{"word": "lo", "start": 35.6, "end": 35.78}, {"word": "mismo", "start": 35.78, "end": 36.08}, {"word": "que", "start": 36.08, "end": 36.3}]}, {"start": 36.3, "end": 37.0, "words": [{"word": "el", "start": 36.3, "end": 36.42}, {"word": "monte", "start": 36.42, "end": 36.64}, {"word": "Everest", "start": 36.64, "end": 37.0}]}, {"start": 37.0, "end": 38.2, "words": [{"word": "entero", "start": 37.0, "end": 37.5}, {"word": "comprimido", "start": 37.5, "end": 38.08}, {"word": "en", "start": 38.08, "end": 38.2}]}, {"start": 38.2, "end": 39.14, "words": [{"word": "una", "start": 38.2, "end": 38.4}, {"word": "sola", "start": 38.4, "end": 38.62}, {"word": "cuchara.", "start": 38.62, "end": 39.14}]}, {"start": 40.06, "end": 41.18, "words": [{"word": "Número", "start": 40.06, "end": 40.42}, {"word": "4,", "start": 40.42, "end": 40.74}, {"word": "en", "start": 41.1, "end": 41.18}]}, {"start": 41.18, "end": 41.98, "words": [{"word": "el", "start": 41.18, "end": 41.32}, {"word": "espacio", "start": 41.32, "end": 41.6}, {"word": "existe", "start": 41.6, "end": 41.98}]}, {"start": 41.98, "end": 43.04, "words": [{"word": "una", "start": 41.98, "end": 42.34}, {"word": "nube", "start": 42.34, "end": 42.58}, {"word": "gigante", "start": 42.58, "end": 43.04}]}, {"start": 43.04, "end": 44.34, "words": [{"word": "llamada", "start": 43.04, "end": 43.42}, {"word": "Sagitario", "start": 43.42, "end": 44.04}, {"word": "B2,", "start": 44.04, "end": 44.34}]}, {"start": 44.76, "end": 45.58, "words": [{"word": "que", "start": 44.76, "end": 44.84}, {"word": "contiene", "start": 44.84, "end": 45.26}, {"word": "miles", "start": 45.26, "end": 45.58}]}, {"start": 45.58, "end": 46.3, "words": [{"word": "de", "start": 45.58, "end": 45.76}, {"word": "millones", "start": 45.76, "end": 46.02}, {"word": "de", "start": 46.02, "end": 46.3}]}, {"start": 46.3, "end": 46.96, "words": [{"word": "litros", "start": 46.3, "end": 46.6}, {"word": "de", "start": 46.6, "end": 46.74}, {"word": "alcohol", "start": 46.74, "end": 46.96}]}, {"start": 46.96, "end": 47.84, "words": [{"word": "y", "start": 46.96, "end": 47.36}, {"word": "compuestos", "start": 47.36, "end": 47.58}, {"word": "con", "start": 47.58, "end": 47.84}]}, {"start": 47.84, "end": 48.98, "words": [{"word": "aroma", "start": 47.84, "end": 48.16}, {"word": "a", "start": 48.16, "end": 48.32}, {"word": "frambuesas.", "start": 48.32, "end": 48.98}]}, {"start": 49.62, "end": 50.64, "words": [{"word": "Y", "start": 49.62, "end": 49.98}, {"word": "número", "start": 49.98, "end": 50.22}, {"word": "5,", "start": 50.22, "end": 50.64}]}, {"start": 51.02, "end": 51.6, "words": [{"word": "las", "start": 51.02, "end": 51.16}, {"word": "huellas", "start": 51.16, "end": 51.46}, {"word": "que", "start": 51.46, "end": 51.6}]}, {"start": 51.6, "end": 52.74, "words": [{"word": "dejaron", "start": 51.6, "end": 51.94}, {"word": "los", "start": 51.94, "end": 52.16}, {"word": "astronautas", "start": 52.16, "end": 52.74}]}, {"start": 52.74, "end": 53.24, "words": [{"word": "en", "start": 52.74, "end": 52.92}, {"word": "la", "start": 52.92, "end": 53.02}, {"word": "Luna", "start": 53.02, "end": 53.24}]}, {"start": 53.24, "end": 54.12, "words": [{"word": "seguirán", "start": 53.24, "end": 53.68}, {"word": "ahí", "start": 53.68, "end": 53.9}, {"word": "por", "start": 53.9, "end": 54.12}]}, {"start": 54.12, "end": 54.92, "words": [{"word": "millones", "start": 54.12, "end": 54.34}, {"word": "de", "start": 54.34, "end": 54.66}, {"word": "años,", "start": 54.66, "end": 54.92}]}, {"start": 55.3, "end": 55.82, "words": [{"word": "porque", "start": 55.3, "end": 55.5}, {"word": "no", "start": 55.5, "end": 55.7}, {"word": "hay", "start": 55.7, "end": 55.82}]}, {"start": 55.82, "end": 56.54, "words": [{"word": "viento", "start": 55.82, "end": 56.14}, {"word": "ni", "start": 56.14, "end": 56.32}, {"word": "agua", "start": 56.32, "end": 56.54}]}, {"start": 56.54, "end": 57.5, "words": [{"word": "que", "start": 56.54, "end": 56.7}, {"word": "pueda", "start": 56.7, "end": 56.98}, {"word": "borrarlas.", "start": 56.98, "end": 57.5}]}, {"start": 58.18, "end": 59.06, "words": [{"word": "Si", "start": 58.18, "end": 58.7}, {"word": "te", "start": 58.7, "end": 58.84}, {"word": "voló", "start": 58.84, "end": 59.06}]}, {"start": 59.06, "end": 59.88, "words": [{"word": "la", "start": 59.06, "end": 59.2}, {"word": "cabeza", "start": 59.2, "end": 59.36}, {"word": "alguno", "start": 59.36, "end": 59.88}]}, {"start": 59.88, "end": 60.52, "words": [{"word": "de", "start": 59.88, "end": 59.98}, {"word": "estos", "start": 59.98, "end": 60.24}, {"word": "datos,", "start": 60.24, "end": 60.52}]}, {"start": 60.96, "end": 61.74, "words": [{"word": "guarda", "start": 60.96, "end": 61.22}, {"word": "este", "start": 61.22, "end": 61.44}, {"word": "video", "start": 61.44, "end": 61.74}]}, {"start": 61.74, "end": 62.6, "words": [{"word": "y", "start": 61.74, "end": 61.96}, {"word": "síguenos", "start": 61.96, "end": 62.34}, {"word": "para", "start": 62.34, "end": 62.6}]}, {"start": 62.6, "end": 63.74, "words": [{"word": "más", "start": 62.6, "end": 62.88}, {"word": "curiosidades", "start": 62.88, "end": 63.48}, {"word": "del", "start": 63.48, "end": 63.74}]}, {"start": 63.74, "end": 64.14, "words": [{"word": "universo.", "start": 63.74, "end": 64.14}]}];
+    const captionLine = document.getElementById("caption-line");
+
+    function renderCaptionAt(chunkIndex, activeWordIdx) {
+      const chunk = CAPTION_CHUNKS[chunkIndex];
+      if (!chunk) {
+        captionLine.innerHTML = "";
+        return;
+      }
+      captionLine.innerHTML = chunk.words
+        .map((w, idx) => {
+          const cls = idx === activeWordIdx ? "cap-word active" : "cap-word";
+          return `<span class="${cls}">${w.word}</span>`;
+        })
+        .join("");
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+
+    // Barra de progreso y orbes continuos (0 -> 60s)
+    tl.to("#progress-fill", { width: "100%", duration: 65.2, ease: "none" }, 0);
+    tl.to("#orb-a", { x: -180, y: 260, duration: 30, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+    tl.to("#orb-b", { x: 200, y: -220, duration: 30, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+
+    // Estrellas parpadeando suavemente
+    for (let i = 0; i < 45; i++) {
+      tl.to(`#star-${i}`, {
+        opacity: i % 2 === 0 ? 1 : 0.15,
+        duration: 1.5 + (i % 4) * 0.6,
+        repeat: 20,
+        yoyo: true,
+        ease: "sine.inOut"
+      }, (i % 7) * 0.2);
+    }
+
+    function showScene(id, start, end, orbColorA, orbColorB) {
+      tl.to("#orb-a", { backgroundColor: orbColorA, duration: 0.8 }, start);
+      tl.to("#orb-b", { backgroundColor: orbColorB, duration: 0.8 }, start);
+      tl.fromTo(id, { opacity: 0, y: 70, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "power3.out" }, start);
+      if (end < 65.2) {
+        tl.to(id, { opacity: 0, y: -50, scale: 0.96, duration: 0.4, ease: "power2.in" }, end - 0.35);
+      }
+    }
+
+    // 7 Escenas alineadas con Whisper (es-PE-AlexNeural)
+    showScene("#scene-hook", 0.0, 5.7, "#4f46e5", "#ec4899");
+    showScene("#scene-1", 5.7, 17.65, "#0284c7", "#38bdf8");
+    showScene("#scene-2", 17.65, 28.7, "#d97706", "#ef4444");
+    showScene("#scene-3", 28.7, 39.65, "#7c3aed", "#c084fc");
+    showScene("#scene-4", 39.65, 49.3, "#db2777", "#9333ea");
+    showScene("#scene-5", 49.3, 57.9, "#475569", "#0ea5e9");
+    showScene("#scene-outro", 57.9, 65.2, "#4f46e5", "#f59e0b");
+
+    // Animaciones específicas de cada escena
+    // Escena 1: lluvia de diamantes
+    tl.to("#neptune", { y: -18, duration: 2.6, repeat: 4, yoyo: true, ease: "sine.inOut" }, 5.7);
+    for (let i = 0; i < 14; i++) {
+      const dStart = 5.9 + (i * 0.72);
+      tl.fromTo(`#dm-${i}`,
+        { y: -40, opacity: 0, rotation: 45 },
+        { y: 460, opacity: 0.95, rotation: 225, duration: 1.8, ease: "power1.in" },
+        dStart
+      );
+      tl.to(`#dm-${i}`, { opacity: 0, duration: 0.25 }, dStart + 1.55);
+    }
+
+    // Escena 2: órbita de Venus
+    tl.to("#venus-orbit", { rotation: 360, duration: 10.8, ease: "none" }, 17.65);
+    tl.to("#venus", { scale: 1.06, duration: 2.5, repeat: 3, yoyo: true, ease: "sine.inOut" }, 17.65);
+
+    // Escena 3: pulsos de estrella de neutrones
+    tl.fromTo("#np-1", { scale: 0.9, opacity: 0.9 }, { scale: 2.1, opacity: 0, duration: 1.6, repeat: 6, ease: "power2.out" }, 28.7);
+    tl.fromTo("#np-2", { scale: 0.9, opacity: 0.9 }, { scale: 2.1, opacity: 0, duration: 1.6, repeat: 6, ease: "power2.out" }, 29.5);
+
+    // Escena 4: nebulosa respirando
+    tl.to("#nebula", { rotation: 45, scale: 1.12, duration: 4.6, repeat: 1, yoyo: true, ease: "sine.inOut" }, 39.65);
+
+    // Escena 5: Luna flotando
+    tl.to("#moon", { y: -22, rotation: 8, duration: 3.8, repeat: 1, yoyo: true, ease: "sine.inOut" }, 49.3);
+
+    // Escena Outro: pulso en CTA
+    tl.to("#cta-btn", { scale: 1.07, duration: 0.65, repeat: 9, yoyo: true, ease: "sine.inOut" }, 58.3);
+
+    // Subtítulos palabra por palabra sincronizados al timeline determinista
+    const state = { t: 0 };
+    tl.to(state, {
+      t: 65.2,
+      duration: 65.2,
+      ease: "none",
+      onUpdate: () => {
+        const now = state.t;
+        let foundChunk = -1;
+        let foundWord = -1;
+        for (let c = 0; c < CAPTION_CHUNKS.length; c++) {
+          const ch = CAPTION_CHUNKS[c];
+          if (now >= ch.start - 0.05 && now <= ch.end + 0.35) {
+            foundChunk = c;
+            for (let wi = 0; wi < ch.words.length; wi++) {
+              if (now >= ch.words[wi].start - 0.03) {
+                foundWord = wi;
+              }
+            }
+            break;
+          }
+        }
+        renderCaptionAt(foundChunk, foundWord);
+      }
+    }, 0);
+
+    window.__timelines["reel-espacio-60s"] = tl;
+  </script>
+</body>
+</html>

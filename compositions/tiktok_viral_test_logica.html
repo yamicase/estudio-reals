@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>Test de Lógica Viral — TikTok</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      margin: 0;
+      background: #07080d;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #070913;
+    }
+    .clip { position: absolute; inset: 0; }
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 2px, transparent 2px);
+      background-size: 72px 72px;
+    }
+    .glow {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(130px);
+      opacity: 0.48;
+    }
+    #glow-1 { width: 760px; height: 760px; background: #ef4444; top: -180px; left: -160px; }
+    #glow-2 { width: 720px; height: 720px; background: #6366f1; bottom: 80px; right: -180px; }
+
+    .top-bar {
+      position: absolute;
+      top: 56px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      z-index: 40;
+    }
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      overflow: hidden;
+    }
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f43f5e, #f59e0b, #22c55e);
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hud-pill {
+      padding: 14px 30px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(255,255,255,0.2);
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f8fafc;
+    }
+    .hud-pill.alert {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+    }
+
+    .stage {
+      position: absolute;
+      inset: 220px 64px 440px 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 34px;
+      opacity: 0;
+      z-index: 25;
+    }
+    .kicker {
+      padding: 16px 38px;
+      border-radius: 999px;
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.12);
+      border: 2px solid rgba(255,255,255,0.28);
+      color: #fde047;
+    }
+    .kicker.trap {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+    .big-stat {
+      font-size: 190px;
+      line-height: 0.92;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      background: linear-gradient(135deg, #ffffff 0%, #fde047 50%, #f43f5e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 18px 40px rgba(244,63,94,0.35));
+    }
+    .q-card {
+      width: 100%;
+      padding: 50px 46px;
+      border-radius: 44px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 3px solid rgba(255,255,255,0.22);
+      box-shadow: 0 30px 90px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      align-items: center;
+    }
+    .q-text {
+      font-size: 56px;
+      line-height: 1.2;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .q-highlight { color: #fde047; }
+    .q-trap-hl { color: #fb7185; }
+
+    /* Countdown UI */
+    .timer-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      width: 100%;
+      opacity: 0;
+    }
+    .timer-num {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 96px;
+      font-weight: 900;
+      color: #090d1f;
+      background: #fde047;
+      box-shadow: 0 0 60px rgba(253, 224, 71, 0.75);
+    }
+    .timer-bar-bg {
+      width: 78%;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.16);
+      overflow: hidden;
+    }
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444, #fde047);
+    }
+
+    /* Answer Reveal Box */
+    .ans-card {
+      width: 100%;
+      padding: 46px 44px;
+      border-radius: 44px;
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.28), rgba(15, 23, 42, 0.92));
+      border: 4px solid #22c55e;
+      box-shadow: 0 28px 80px rgba(34, 197, 94, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      align-items: center;
+    }
+    .ans-label {
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #86efac;
+    }
+    .ans-main {
+      font-size: 96px;
+      line-height: 1.02;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .ans-sub {
+      font-size: 40px;
+      line-height: 1.28;
+      font-weight: 700;
+      color: #dcfce7;
+    }
+    .wrong-pill {
+      padding: 12px 30px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.28);
+      border: 2px solid #f87171;
+      font-size: 34px;
+      font-weight: 800;
+      color: #fecaca;
+      text-decoration: line-through;
+    }
+    .cta-box {
+      margin-top: 12px;
+      padding: 24px 44px;
+      border-radius: 999px;
+      background: #fde047;
+      color: #090d1f;
+      font-size: 38px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    /* Subtítulos karaoke */
+    .caption-zone {
+      position: absolute;
+      left: 52px;
+      right: 52px;
+      bottom: 145px;
+      min-height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+    }
+    .caption-box {
+      padding: 26px 40px;
+      border-radius: 32px;
+      background: rgba(5, 8, 22, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      text-align: center;
+      max-width: 970px;
+    }
+    #caption-line {
+      font-size: 54px;
+      line-height: 1.28;
+      font-weight: 900;
+      text-transform: uppercase;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: 24px;
+      row-gap: 10px;
+    }
+    .cap-word {
+      display: inline-block;
+      padding: 0 6px;
+      color: #ffffff;
+      text-shadow: 0 5px 16px rgba(0,0,0,0.9);
+    }
+    .cap-word.active {
+      color: #fde047;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+  <div
+    id="root"
+    data-composition-id="tiktok-viral-test-logica"
+    data-start="0"
+    data-duration="61.9"
+    data-width="1080"
+    data-height="1920"
+    data-fps="30"
+  >
+    <div class="clip" data-start="0" data-duration="61.9" data-track-index="0">
+      <div class="bg-grid"></div>
+      <div class="glow" id="glow-1"></div>
+      <div class="glow" id="glow-2"></div>
+    </div>
+
+    <div class="clip" data-start="0" data-duration="61.9" data-track-index="2">
+      <div class="top-bar">
+        <div class="progress-track"><div id="progress-fill"></div></div>
+        <div class="hud">
+          <div class="hud-pill alert">TEST DE LÓGICA</div>
+          <div class="hud-pill" id="hud-counter">3 PREGUNTAS</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="clip" data-start="0" data-duration="61.9" data-track-index="1">
+      <!-- HOOK -->
+      <section class="stage" id="st-hook">
+        <div class="kicker trap">RETO MENTAL • 3 SEGUNDOS</div>
+        <div class="big-stat">96%</div>
+        <div class="q-text" style="font-size:66px;">FALLA LA <span class="q-highlight">PREGUNTA #2</span></div>
+        <div class="hud-pill" style="font-size:34px;">¿CUÁNTAS ACIERTAS SIN CAER?</div>
+      </section>
+
+      <!-- PREGUNTA 1 + TIMER -->
+      <section class="stage" id="st-q1">
+        <div class="kicker">PREGUNTA 1 DE 3</div>
+        <div class="q-card">
+          <div class="q-text">En una carrera adelantas al que va <span class="q-highlight">SEGUNDO</span>...</div>
+          <div class="q-text" style="font-size:62px;">¿En qué puesto quedas?</div>
+        </div>
+        <div class="timer-wrap" id="tw-1">
+          <div class="timer-num" id="tn-1">3</div>
+          <div class="timer-bar-bg"><div class="timer-bar-fill" id="tb-1"></div></div>
+        </div>
+      </section>
+
+      <!-- RESPUESTA 1 -->
+      <section class="stage" id="st-a1">
+        <div class="ans-card">
+          <div class="ans-label">RESPUESTA CORRECTA</div>
+          <div class="ans-main">SEGUNDO</div>
+          <div class="wrong-pill">NO PRIMERO</div>
+          <div class="ans-sub">Al pasarlo ocupas su puesto, el primero sigue adelante</div>
+        </div>
+      </section>
+
+      <!-- PREGUNTA 2 + TIMER -->
+      <section class="stage" id="st-q2">
+        <div class="kicker trap">PREGUNTA 2 • LA TRAMPA</div>
+        <div class="q-card" style="border-color: rgba(244,63,94,0.65);">
+          <div class="q-text">Un bate y una pelota cuestan <span class="q-highlight">$110</span> juntos.</div>
+          <div class="q-text" style="font-size:50px;">El bate cuesta <span class="q-trap-hl">$100 más</span> que la pelota.</div>
+          <div class="q-text" style="font-size:60px;">¿Cuánto cuesta la pelota?</div>
+        </div>
+        <div class="timer-wrap" id="tw-2">
+          <div class="timer-num" id="tn-2">3</div>
+          <div class="timer-bar-bg"><div class="timer-bar-fill" id="tb-2"></div></div>
+        </div>
+      </section>
+
+      <!-- RESPUESTA 2 -->
+      <section class="stage" id="st-a2">
+        <div class="ans-card">
+          <div class="ans-label">¡CASI TODOS CAEN AQUÍ!</div>
+          <div class="ans-main">$5 DÓLARES</div>
+          <div class="wrong-pill">NO $10</div>
+          <div class="ans-sub">Bate $105 + Pelota $5 = $110 (diferencia exacta: $100)</div>
+        </div>
+      </section>
+
+      <!-- PREGUNTA 3 + TIMER -->
+      <section class="stage" id="st-q3">
+        <div class="kicker">PREGUNTA 3 DE 3 • FINAL</div>
+        <div class="q-card">
+          <div class="q-text">El padre de <span class="q-highlight">María</span> tiene 5 hijas:</div>
+          <div class="q-text" style="font-size:52px; color:#c7d2fe;">Nana, Nene, Nini, Nono...</div>
+          <div class="q-text" style="font-size:60px;">¿Cómo se llama la quinta?</div>
+        </div>
+        <div class="timer-wrap" id="tw-3">
+          <div class="timer-num" id="tn-3">3</div>
+          <div class="timer-bar-bg"><div class="timer-bar-fill" id="tb-3"></div></div>
+        </div>
+      </section>
+
+      <!-- RESPUESTA 3 + CTA -->
+      <section class="stage" id="st-a3">
+        <div class="ans-card">
+          <div class="ans-label">RESPUESTA FINAL</div>
+          <div class="ans-main">MARÍA</div>
+          <div class="wrong-pill">NO NUNU</div>
+          <div class="ans-sub">Comenta tu puntaje (1/3, 2/3 o 3/3)</div>
+          <div class="cta-box" id="cta-pill">ENVÍASELO A UN AMIGO</div>
+        </div>
+      </section>
+    </div>
+
+    <div class="clip" data-start="0" data-duration="61.9" data-track-index="3">
+      <div class="caption-zone">
+        <div class="caption-box" id="caption-box">
+          <div id="caption-line"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TL = {"hook": [0.0, 7.32], "g0": [7.32, 7.67], "q1": [7.67, 13.166], "cd1": [13.166, 16.166], "a1": [16.166, 21.518], "g1": [21.518, 21.868], "q2": [21.868, 33.004], "cd2": [33.004, 36.004], "a2": [36.004, 41.764], "g2": [41.764, 42.114], "q3": [42.114, 49.794], "cd3": [49.794, 52.794], "a3": [52.794, 61.626]};
+    const CAPTION_CHUNKS = [{"start": 0.0, "end": 1.42, "words": [{"word": "El", "start": 0.0, "end": 0.3}, {"word": "96", "start": 0.3, "end": 0.74}, {"word": "%", "start": 0.74, "end": 1.42}]}, {"start": 1.42, "end": 2.18, "words": [{"word": "falla", "start": 1.42, "end": 1.8}, {"word": "la", "start": 1.8, "end": 1.92}, {"word": "pregunta", "start": 1.92, "end": 2.18}]}, {"start": 2.18, "end": 4.08, "words": [{"word": "2.", "start": 2.18, "end": 2.62}, {"word": "¿Tienes", "start": 3.54, "end": 3.84}, {"word": "tres", "start": 3.84, "end": 4.08}]}, {"start": 4.08, "end": 5.06, "words": [{"word": "segundos", "start": 4.08, "end": 4.36}, {"word": "por", "start": 4.36, "end": 4.68}, {"word": "pregunta?", "start": 4.68, "end": 5.06}]}, {"start": 6.1, "end": 8.5, "words": [{"word": "¿Listo?", "start": 6.1, "end": 6.4}, {"word": "Pregunta", "start": 7.74, "end": 8.2}, {"word": "1,", "start": 8.2, "end": 8.5}]}, {"start": 8.9, "end": 9.22, "words": [{"word": "si", "start": 8.9, "end": 8.96}, {"word": "en", "start": 8.96, "end": 9.08}, {"word": "una", "start": 9.08, "end": 9.22}]}, {"start": 9.22, "end": 10.32, "words": [{"word": "carrera", "start": 9.22, "end": 9.62}, {"word": "adelantas", "start": 9.62, "end": 10.18}, {"word": "al", "start": 10.18, "end": 10.32}]}, {"start": 10.32, "end": 10.96, "words": [{"word": "que", "start": 10.32, "end": 10.46}, {"word": "va", "start": 10.46, "end": 10.58}, {"word": "segundo,", "start": 10.58, "end": 10.96}]}, {"start": 11.3, "end": 11.84, "words": [{"word": "en", "start": 11.3, "end": 11.4}, {"word": "qué", "start": 11.4, "end": 11.54}, {"word": "puesto", "start": 11.54, "end": 11.84}]}, {"start": 11.84, "end": 17.98, "words": [{"word": "quedas.", "start": 11.84, "end": 12.32}, {"word": "Segundo.", "start": 16.18, "end": 16.82}, {"word": "Si", "start": 17.5, "end": 17.98}]}, {"start": 17.98, "end": 19.14, "words": [{"word": "lo", "start": 17.98, "end": 18.08}, {"word": "pasaste,", "start": 18.08, "end": 18.56}, {"word": "ocupa", "start": 18.86, "end": 19.14}]}, {"start": 19.14, "end": 20.1, "words": [{"word": "su", "start": 19.14, "end": 19.32}, {"word": "lugar,", "start": 19.32, "end": 19.56}, {"word": "no", "start": 19.9, "end": 20.1}]}, {"start": 20.1, "end": 22.4, "words": [{"word": "el", "start": 20.1, "end": 20.24}, {"word": "primero.", "start": 20.24, "end": 20.6}, {"word": "Pregunta", "start": 21.88, "end": 22.4}]}, {"start": 22.4, "end": 23.48, "words": [{"word": "2,", "start": 22.4, "end": 22.7}, {"word": "la", "start": 23.02, "end": 23.1}, {"word": "trampa,", "start": 23.1, "end": 23.48}]}, {"start": 23.82, "end": 24.42, "words": [{"word": "un", "start": 23.82, "end": 24.0}, {"word": "bate", "start": 24.0, "end": 24.22}, {"word": "y", "start": 24.22, "end": 24.42}]}, {"start": 24.42, "end": 25.26, "words": [{"word": "una", "start": 24.42, "end": 24.58}, {"word": "pelota", "start": 24.58, "end": 24.92}, {"word": "cuesta", "start": 24.92, "end": 25.26}]}, {"start": 25.26, "end": 26.38, "words": [{"word": "en", "start": 25.26, "end": 25.4}, {"word": "110", "start": 25.4, "end": 25.94}, {"word": "dólares", "start": 25.94, "end": 26.38}]}, {"start": 26.38, "end": 28.16, "words": [{"word": "juntos.", "start": 26.38, "end": 26.82}, {"word": "El", "start": 27.68, "end": 28.02}, {"word": "bate", "start": 28.02, "end": 28.16}]}, {"start": 28.16, "end": 29.18, "words": [{"word": "cuesta", "start": 28.16, "end": 28.58}, {"word": "100", "start": 28.58, "end": 28.8}, {"word": "dólares", "start": 28.8, "end": 29.18}]}, {"start": 29.18, "end": 29.76, "words": [{"word": "más", "start": 29.18, "end": 29.46}, {"word": "que", "start": 29.46, "end": 29.66}, {"word": "la", "start": 29.66, "end": 29.76}]}, {"start": 29.76, "end": 31.62, "words": [{"word": "pelota.", "start": 29.76, "end": 30.14}, {"word": "¿Cuánto", "start": 30.92, "end": 31.34}, {"word": "cuesta", "start": 31.34, "end": 31.62}]}, {"start": 31.62, "end": 36.48, "words": [{"word": "la", "start": 31.62, "end": 31.72}, {"word": "pelota?", "start": 31.72, "end": 32.12}, {"word": "5", "start": 35.42, "end": 36.48}]}, {"start": 36.48, "end": 37.78, "words": [{"word": "dólares,", "start": 36.48, "end": 36.88}, {"word": "no", "start": 37.28, "end": 37.48}, {"word": "10.", "start": 37.48, "end": 37.78}]}, {"start": 38.68, "end": 39.94, "words": [{"word": "105", "start": 38.68, "end": 39.28}, {"word": "más", "start": 39.28, "end": 39.6}, {"word": "5", "start": 39.6, "end": 39.94}]}, {"start": 39.94, "end": 42.62, "words": [{"word": "son", "start": 39.94, "end": 40.14}, {"word": "110.", "start": 40.14, "end": 40.78}, {"word": "Pregunta", "start": 42.32, "end": 42.62}]}, {"start": 42.62, "end": 43.7, "words": [{"word": "3,", "start": 42.62, "end": 42.9}, {"word": "el", "start": 43.32, "end": 43.44}, {"word": "padre", "start": 43.44, "end": 43.7}]}, {"start": 43.7, "end": 44.4, "words": [{"word": "de", "start": 43.7, "end": 43.88}, {"word": "María", "start": 43.88, "end": 44.04}, {"word": "tiene", "start": 44.04, "end": 44.4}]}, {"start": 44.4, "end": 45.72, "words": [{"word": "5", "start": 44.4, "end": 44.82}, {"word": "hijas,", "start": 44.82, "end": 45.16}, {"word": "Nana,", "start": 45.58, "end": 45.72}]}, {"start": 46.18, "end": 47.54, "words": [{"word": "Nm,", "start": 46.18, "end": 46.36}, {"word": "Nini,", "start": 46.74, "end": 46.92}, {"word": "Nono,", "start": 47.34, "end": 47.54}]}, {"start": 47.88, "end": 48.44, "words": [{"word": "¿Cómo", "start": 47.88, "end": 48.06}, {"word": "se", "start": 48.06, "end": 48.2}, {"word": "llama", "start": 48.2, "end": 48.44}]}, {"start": 48.44, "end": 53.31, "words": [{"word": "la", "start": 48.44, "end": 48.6}, {"word": "quinta?", "start": 48.6, "end": 48.9}, {"word": "María.", "start": 52.99, "end": 53.31}]}, {"start": 54.11, "end": 55.11, "words": [{"word": "Libien", "start": 54.11, "end": 54.59}, {"word": "la", "start": 54.59, "end": 54.71}, {"word": "pregunta.", "start": 54.71, "end": 55.11}]}, {"start": 56.11, "end": 57.39, "words": [{"word": "Comenta", "start": 56.11, "end": 56.41}, {"word": "cuántas", "start": 56.41, "end": 56.87}, {"word": "acertaste", "start": 56.87, "end": 57.39}]}, {"start": 57.39, "end": 57.87, "words": [{"word": "del", "start": 57.39, "end": 57.61}, {"word": "1", "start": 57.61, "end": 57.75}, {"word": "al", "start": 57.75, "end": 57.87}]}, {"start": 57.87, "end": 58.83, "words": [{"word": "3", "start": 57.87, "end": 58.07}, {"word": "y", "start": 58.07, "end": 58.31}, {"word": "mandaselo", "start": 58.31, "end": 58.83}]}, {"start": 58.83, "end": 59.35, "words": [{"word": "a", "start": 58.83, "end": 58.95}, {"word": "un", "start": 58.95, "end": 59.07}, {"word": "amigo", "start": 59.07, "end": 59.35}]}, {"start": 59.35, "end": 59.99, "words": [{"word": "para", "start": 59.35, "end": 59.61}, {"word": "ver", "start": 59.61, "end": 59.81}, {"word": "si", "start": 59.81, "end": 59.99}]}, {"start": 59.99, "end": 60.47, "words": [{"word": "cae", "start": 59.99, "end": 60.27}, {"word": "en", "start": 60.27, "end": 60.41}, {"word": "la", "start": 60.41, "end": 60.47}]}, {"start": 60.47, "end": 60.65, "words": [{"word": "2.", "start": 60.47, "end": 60.65}]}];
+    const captionLine = document.getElementById("caption-line");
+    const captionBox = document.getElementById("caption-box");
+    const hudCounter = document.getElementById("hud-counter");
+
+    function renderCaption(chunkIndex, activeWordIdx) {
+      const chunk = CAPTION_CHUNKS[chunkIndex];
+      if (!chunk) {
+        captionLine.innerHTML = "";
+        captionBox.style.opacity = "0";
+        return;
+      }
+      captionBox.style.opacity = "1";
+      captionLine.innerHTML = chunk.words
+        .map((w, idx) => `<span class="cap-word${idx === activeWordIdx ? ' active' : ''}">${w.word}</span>`)
+        .join("");
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+
+    tl.to("#progress-fill", { width: "100%", duration: 61.9, ease: "none" }, 0);
+    tl.to("#glow-1", { x: 180, y: 220, duration: 30.95, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+    tl.to("#glow-2", { x: -160, y: -200, duration: 30.95, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+
+    function showStage(sel, start, end, c1, c2) {
+      tl.to("#glow-1", { backgroundColor: c1, duration: 0.4 }, start);
+      tl.to("#glow-2", { backgroundColor: c2, duration: 0.4 }, start);
+      tl.fromTo(sel, { opacity: 0, y: 60, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.38, ease: "back.out(1.4)" }, start);
+      if (end < 61.9 - 0.1) {
+        tl.to(sel, { opacity: 0, y: -45, scale: 0.95, duration: 0.25, ease: "power2.in" }, end - 0.22);
+      }
+    }
+
+    // Escenas
+    showStage("#st-hook", TL.hook[0], TL.q1[0], "#ef4444", "#6366f1");
+    showStage("#st-q1", TL.q1[0], TL.a1[0], "#3b82f6", "#8b5cf6");
+    showStage("#st-a1", TL.a1[0], TL.q2[0], "#16a34a", "#0ea5e9");
+    showStage("#st-q2", TL.q2[0], TL.a2[0], "#f43f5e", "#f59e0b");
+    showStage("#st-a2", TL.a2[0], TL.q3[0], "#16a34a", "#eab308");
+    showStage("#st-q3", TL.q3[0], TL.a3[0], "#8b5cf6", "#ec4899");
+    showStage("#st-a3", TL.a3[0], 61.9, "#16a34a", "#f59e0b");
+
+    // Animar los 3 contadores de 3 segundos
+    function animateCountdown(idx, cdStart, cdEnd) {
+      const dur = cdEnd - cdStart;
+      tl.fromTo(`#tw-${idx}`, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.22, ease: "back.out(1.8)" }, cdStart);
+      tl.fromTo(`#tb-${idx}`, { width: "100%" }, { width: "0%", duration: dur, ease: "none" }, cdStart);
+      // Pulso en cada segundo (3, 2, 1)
+      [0, 1, 2].forEach((sec) => {
+        tl.fromTo(`#tn-${idx}`, { scale: 1.25 }, { scale: 1.0, duration: 0.35, ease: "power2.out" }, cdStart + sec);
+      });
+    }
+
+    animateCountdown(1, TL.cd1[0], TL.cd1[1]);
+    animateCountdown(2, TL.cd2[0], TL.cd2[1]);
+    animateCountdown(3, TL.cd3[0], TL.cd3[1]);
+
+    // Pulso en CTA final
+    tl.to("#cta-pill", { scale: 1.08, duration: 0.5, repeat: 12, yoyo: true, ease: "sine.inOut" }, TL.a3[0] + 1.2);
+
+    // Driver determinista de texto del contador + HUD + subtítulos karaoke
+    const state = { t: 0 };
+    tl.to(state, {
+      t: 61.9,
+      duration: 61.9,
+      ease: "none",
+      onUpdate: () => {
+        const now = state.t;
+
+        // Actualizar números 3 -> 2 -> 1
+        [[1, TL.cd1], [2, TL.cd2], [3, TL.cd3]].forEach(([idx, range]) => {
+          const el = document.getElementById(`tn-${idx}`);
+          if (now >= range[0] && now < range[1]) {
+            const rem = Math.max(1, Math.ceil(range[1] - now));
+            el.textContent = String(rem);
+          }
+        });
+
+        // Actualizar HUD superior
+        if (now < TL.q1[0]) hudCounter.textContent = "3 PREGUNTAS";
+        else if (now < TL.q2[0]) hudCounter.textContent = "1 / 3";
+        else if (now < TL.q3[0]) hudCounter.textContent = "2 / 3 • TRAMPA";
+        else hudCounter.textContent = "3 / 3 • FINAL";
+
+        // Subtítulos karaoke (ocultos durante cuenta regresiva)
+        const inCountdown =
+          (now >= TL.cd1[0] && now < TL.cd1[1]) ||
+          (now >= TL.cd2[0] && now < TL.cd2[1]) ||
+          (now >= TL.cd3[0] && now < TL.cd3[1]);
+        if (inCountdown) {
+          renderCaption(-1, -1);
+          return;
+        }
+        let foundChunk = -1;
+        let foundWord = -1;
+        for (let c = 0; c < CAPTION_CHUNKS.length; c++) {
+          const ch = CAPTION_CHUNKS[c];
+          if (now >= ch.start - 0.05 && now <= ch.end + 0.3) {
+            foundChunk = c;
+            for (let wi = 0; wi < ch.words.length; wi++) {
+              if (now >= ch.words[wi].start - 0.03) foundWord = wi;
+            }
+            break;
+          }
+        }
+        renderCaption(foundChunk, foundWord);
+      }
+    }, 0);
+
+    window.__timelines["tiktok-viral-test-logica"] = tl;
+  </script>
+</body>
+</html>

@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>IA HOY • Resumen de Noticias</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      margin: 0;
+      background: #071618;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: radial-gradient(circle at 65% 22%, #13393e 0%, #091e22 48%, #050f12 100%);
+    }
+    .clip { position: absolute; inset: 0; }
+
+    /* Textura atmosférica sutil estilo @niapartners.ai */
+    .caustic-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(45, 212, 191, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(245, 158, 11, 0.07) 0%, transparent 48%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 84px 84px, 84px 84px;
+    }
+    #spotlight {
+      position: absolute;
+      width: 760px;
+      height: 760px;
+      border-radius: 50%;
+      left: 50%;
+      top: 48%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.22) 0%, rgba(15, 118, 110, 0.08) 45%, transparent 72%);
+      filter: blur(28px);
+    }
+
+    /* Encabezado minimalista de canal de noticias */
+    .news-header {
+      position: absolute;
+      top: 78px;
+      left: 68px;
+      right: 68px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 40;
+    }
+    .channel-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      background: rgba(7, 22, 24, 0.78);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+    .live-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 16px #ef4444;
+    }
+    .date-tag {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: rgba(203, 213, 225, 0.72);
+      text-transform: uppercase;
+    }
+
+    /* Subtítulos editoriales en el tercio superior (híbrido @niapartners.ai + @pingucuriosso) */
+    .caption-upper {
+      position: absolute;
+      top: 215px;
+      left: 72px;
+      right: 72px;
+      min-height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 50;
+    }
+    #caption-text {
+      font-size: 56px;
+      line-height: 1.32;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: rgba(248, 250, 252, 0.42);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: baseline;
+      column-gap: 18px;
+      row-gap: 12px;
+    }
+    .cw {
+      display: inline-block;
+      position: relative;
+      padding: 2px 6px;
+      transition: none;
+    }
+    .cw.spoken {
+      color: #f8fafc;
+    }
+    .cw.active {
+      color: #ffffff;
+    }
+    /* Estilo caja de selección estilo @pingucuriosso para palabras clave */
+    .cw.active.key-box {
+      background: rgba(37, 99, 235, 0.28);
+      border: 2.5px solid #60a5fa;
+      border-radius: 6px;
+      padding: 2px 14px;
+      color: #ffffff;
+    }
+    .cw.active.key-box::before,
+    .cw.active.key-box::after {
+      content: "";
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      background: #ffffff;
+      border: 2px solid #3b82f6;
+    }
+    .cw.active.key-box::before { top: -6px; left: -6px; }
+    .cw.active.key-box::after { bottom: -6px; right: -6px; }
+    /* Estilo cursiva dorada subrayada tipo @niapartners.ai */
+    .cw.active.key-serif {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+      color: #fbbf24;
+      border-bottom: 4px solid #f97316;
+      padding-bottom: 2px;
+    }
+
+    /* Visor central con esquinas de cámara (estilo @niapartners.ai) */
+    .viewfinder {
+      position: absolute;
+      left: 86px;
+      right: 86px;
+      top: 470px;
+      height: 820px;
+      z-index: 20;
+    }
+    .vf-corner {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-color: rgba(226, 232, 240, 0.28);
+      border-style: solid;
+    }
+    .vf-tl { top: 0; left: 0; border-width: 3px 0 0 3px; }
+    .vf-tr { top: 0; right: 0; border-width: 3px 3px 0 0; }
+    .vf-bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
+    .vf-br { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
+
+    .scene {
+      position: absolute;
+      inset: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+
+    /* Callout pill flotante estilo @pingucuriosso (300 kg) */
+    .data-pill {
+      padding: 16px 36px;
+      border-radius: 18px;
+      background: rgba(8, 20, 23, 0.88);
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      font-size: 40px;
+      font-weight: 900;
+      color: #fde68a;
+      letter-spacing: 0.02em;
+    }
+
+    /* ESCENA 0: Split-screen / Radar de noticias */
+    .hook-split {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+    }
+    .ripple-ring {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(45, 212, 191, 0.55);
+    }
+    .core-emblem {
+      position: relative;
+      width: 230px;
+      height: 230px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2dd4bf 0%, #0f766e 55%, #06282a 100%);
+      border: 3px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 80px rgba(45, 212, 191, 0.42);
+      display: grid;
+      place-items: center;
+      font-size: 74px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: -0.04em;
+    }
+    .hook-sub {
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 42px;
+      color: #fbbf24;
+    }
+
+    /* ESCENA 1: Ecosistema Multi-Modelo (SVG animado) */
+    .eco-wrap {
+      position: relative;
+      width: 100%;
+      height: 620px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+    .node-badge {
+      padding: 18px 34px;
+      border-radius: 999px;
+      background: rgba(7, 22, 24, 0.92);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      font-size: 34px;
+      font-weight: 800;
+      color: #f8fafc;
+      position: absolute;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    }
+    #node-gemini { top: 80px; left: 50%; transform: translateX(-50%); border-color: #38bdf8; color: #bae6fd; }
+    #node-claude { bottom: 110px; left: 60px; border-color: #fb923c; color: #fed7aa; }
+    #node-openai { bottom: 110px; right: 60px; border-color: #34d399; color: #a7f3d0; }
+    .hub-center {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.35) 0%, rgba(15, 118, 110, 0.25) 70%);
+      border: 2.5px solid #fbbf24;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #fde68a;
+      z-index: 5;
+    }
+
+    /* ESCENA 2: Matriz de seguridad + agente fuera de límite */
+    .matrix-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 34px;
+      width: 100%;
+    }
+    .matrix-box {
+      position: relative;
+      padding: 28px;
+      border-radius: 26px;
+      background: rgba(5, 15, 18, 0.72);
+      border: 1.5px solid rgba(148, 163, 184, 0.2);
+      display: grid;
+      grid-template-columns: repeat(11, 44px);
+      gap: 12px;
+    }
+    .m-cell {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.22);
+    }
+    .m-cell.rogue {
+      background: #ef4444;
+      box-shadow: 0 0 26px rgba(239, 68, 68, 0.9);
+    }
+    .guard-line {
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      left: 68%;
+      width: 3px;
+      border-left: 3px dashed rgba(251, 191, 36, 0.85);
+    }
+
+    /* ESCENA 3: Gráfico editorial Capacidad vs Costo (estilo @niapartners.ai) */
+    .graph-stage {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 26px;
+    }
+    .graph-card {
+      width: 100%;
+      padding: 32px;
+      border-radius: 28px;
+      background: rgba(5, 15, 18, 0.65);
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+    }
+    .legend-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    /* ESCENA 4: Tarjeta editorial final tipo @niapartners.ai */
+    .summary-card {
+      width: 100%;
+      padding: 44px 44px 36px 44px;
+      border-radius: 30px;
+      background: rgba(7, 20, 23, 0.92);
+      border: 2px solid rgba(251, 191, 36, 0.68);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+      text-align: left;
+    }
+    .sc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      padding-bottom: 20px;
+    }
+    .sc-brand {
+      font-size: 38px;
+      font-weight: 900;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .sc-sub {
+      font-size: 26px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .sc-item {
+      font-size: 34px;
+      line-height: 1.32;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .sc-item strong {
+      color: #fbbf24;
+      font-weight: 800;
+    }
+    .sc-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 14px;
+      padding-top: 10px;
+      font-size: 28px;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+
+    /* Barra inferior de telemetría editorial (estilo @niapartners.ai: movimiento/luz/sonido) */
+    .telemetry {
+      position: absolute;
+      left: 86px;
+      right: 86px;
+      bottom: 165px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      z-index: 40;
+    }
+    .wave-strip {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+    }
+    .w-bar {
+      width: 6px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.35);
+    }
+    .tracks {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-left: 190px;
+    }
+    .track-row {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+    }
+    .track-label {
+      position: absolute;
+      left: -190px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 25px;
+      color: rgba(203, 213, 225, 0.65);
+    }
+    .track-label.on { color: #fbbf24; font-weight: 700; }
+    .track-line {
+      width: 100%;
+      height: 2px;
+      border-top: 2px dashed rgba(203, 213, 225, 0.28);
+      position: relative;
+    }
+    .track-active {
+      position: absolute;
+      left: 0;
+      top: -2px;
+      height: 4px;
+      width: 0%;
+      background: linear-gradient(90deg, #2dd4bf, #fbbf24);
+      border-radius: 999px;
+    }
+    #playhead {
+      position: absolute;
+      top: -12px;
+      bottom: -12px;
+      left: 190px;
+      width: 3px;
+      background: #ffffff;
+      box-shadow: 0 0 14px rgba(255,255,255,0.9);
+    }
+    #playhead::before {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: -6px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div
+    id="root"
+    data-composition-id="noticias-ia-hoy"
+    data-start="0"
+    data-duration="61.3"
+    data-width="1080"
+    data-height="1920"
+    data-fps="30"
+  >
+    <!-- Fondo atmosférico -->
+    <div class="clip" data-start="0" data-duration="61.3" data-track-index="0">
+      <div class="caustic-grid"></div>
+      <div id="spotlight"></div>
+    </div>
+
+    <!-- Header de canal de noticias -->
+    <div class="clip" data-start="0" data-duration="61.3" data-track-index="2">
+      <div class="news-header">
+        <div class="channel-badge"><span class="live-dot"></span> IA HOY • NOTICIAS</div>
+        <div class="date-tag">EDICIÓN DIARIA</div>
+      </div>
+    </div>
+
+    <!-- Subtítulos editoriales superiores -->
+    <div class="clip" data-start="0" data-duration="61.3" data-track-index="3">
+      <div class="caption-upper">
+        <div id="caption-text"></div>
+      </div>
+    </div>
+
+    <!-- Escenario central con visor de cámara -->
+    <div class="clip" data-start="0" data-duration="61.3" data-track-index="1">
+      <div class="viewfinder">
+        <div class="vf-corner vf-tl"></div>
+        <div class="vf-corner vf-tr"></div>
+        <div class="vf-corner vf-bl"></div>
+        <div class="vf-corner vf-br"></div>
+
+        <!-- ESCENA 0: Intro Noticias -->
+        <section class="scene" id="sc-0">
+          <div class="hook-split">
+            <div class="ripple-ring" id="rr-1"></div>
+            <div class="ripple-ring" id="rr-2"></div>
+            <div class="core-emblem" id="core-logo">IA</div>
+            <div class="data-pill">3 NOTICIAS CLAVE</div>
+            <div class="hook-sub">Resumen en menos de 1 minuto</div>
+          </div>
+        </section>
+
+        <!-- ESCENA 1: Ecosistemas Multi-Modelo -->
+        <section class="scene" id="sc-1">
+          <div class="eco-wrap">
+            <svg width="780" height="520" viewBox="0 0 780 520" style="position:absolute;inset:0;margin:auto;">
+              <line id="ln-1" x1="390" y1="115" x2="390" y2="260" stroke="#38bdf8" stroke-width="4" stroke-dasharray="10 8" opacity="0.8"/>
+              <line id="ln-2" x1="175" y1="400" x2="390" y2="260" stroke="#fb923c" stroke-width="4" stroke-dasharray="10 8" opacity="0.8"/>
+              <line id="ln-3" x1="605" y1="400" x2="390" y2="260" stroke="#34d399" stroke-width="4" stroke-dasharray="10 8" opacity="0.8"/>
+              <circle cx="390" cy="260" r="145" fill="none" stroke="rgba(251,191,36,0.28)" stroke-width="2" stroke-dasharray="6 10"/>
+              <circle id="orb-pulse-1" cx="390" cy="260" r="85" fill="none" stroke="rgba(45,212,191,0.6)" stroke-width="3"/>
+            </svg>
+            <div class="node-badge" id="node-gemini">Google Gemini</div>
+            <div class="hub-center" id="hub-center">AGENTES</div>
+            <div class="node-badge" id="node-claude">Anthropic Claude</div>
+            <div class="node-badge" id="node-openai">OpenAI</div>
+          </div>
+          <div class="data-pill" style="margin-top:16px;">ECOSISTEMAS ABIERTOS</div>
+        </section>
+
+        <!-- ESCENA 2: Alerta de Seguridad + 4 Estados -->
+        <section class="scene" id="sc-2">
+          <div class="matrix-stage">
+            <div class="data-pill" style="border-color:#ef4444;color:#fecaca;">ALERTA • 4 ESTADOS DEMANDAN</div>
+            <div class="matrix-box" id="matrix-box">
+              <div class="guard-line"></div>
+              <div class="m-cell" id="mc-0"></div>
+            <div class="m-cell" id="mc-1"></div>
+            <div class="m-cell" id="mc-2"></div>
+            <div class="m-cell" id="mc-3"></div>
+            <div class="m-cell" id="mc-4"></div>
+            <div class="m-cell" id="mc-5"></div>
+            <div class="m-cell" id="mc-6"></div>
+            <div class="m-cell" id="mc-7"></div>
+            <div class="m-cell" id="mc-8"></div>
+            <div class="m-cell" id="mc-9"></div>
+            <div class="m-cell" id="mc-10"></div>
+            <div class="m-cell" id="mc-11"></div>
+            <div class="m-cell" id="mc-12"></div>
+            <div class="m-cell" id="mc-13"></div>
+            <div class="m-cell" id="mc-14"></div>
+            <div class="m-cell" id="mc-15"></div>
+            <div class="m-cell" id="mc-16"></div>
+            <div class="m-cell" id="mc-17"></div>
+            <div class="m-cell" id="mc-18"></div>
+            <div class="m-cell" id="mc-19"></div>
+            <div class="m-cell" id="mc-20"></div>
+            <div class="m-cell" id="mc-21"></div>
+            <div class="m-cell" id="mc-22"></div>
+            <div class="m-cell" id="mc-23"></div>
+            <div class="m-cell" id="mc-24"></div>
+            <div class="m-cell" id="mc-25"></div>
+            <div class="m-cell" id="mc-26"></div>
+            <div class="m-cell" id="mc-27"></div>
+            <div class="m-cell" id="mc-28"></div>
+            <div class="m-cell" id="mc-29"></div>
+            <div class="m-cell rogue" id="mc-30"></div>
+            <div class="m-cell" id="mc-31"></div>
+            <div class="m-cell" id="mc-32"></div>
+            <div class="m-cell" id="mc-33"></div>
+            <div class="m-cell" id="mc-34"></div>
+            <div class="m-cell" id="mc-35"></div>
+            <div class="m-cell" id="mc-36"></div>
+            <div class="m-cell" id="mc-37"></div>
+            <div class="m-cell" id="mc-38"></div>
+            <div class="m-cell" id="mc-39"></div>
+            <div class="m-cell" id="mc-40"></div>
+            <div class="m-cell" id="mc-41"></div>
+            <div class="m-cell" id="mc-42"></div>
+            <div class="m-cell" id="mc-43"></div>
+            <div class="m-cell" id="mc-44"></div>
+            <div class="m-cell" id="mc-45"></div>
+            <div class="m-cell" id="mc-46"></div>
+            <div class="m-cell" id="mc-47"></div>
+            <div class="m-cell" id="mc-48"></div>
+            <div class="m-cell" id="mc-49"></div>
+            <div class="m-cell" id="mc-50"></div>
+            <div class="m-cell" id="mc-51"></div>
+            <div class="m-cell" id="mc-52"></div>
+            <div class="m-cell rogue" id="mc-53"></div>
+            <div class="m-cell" id="mc-54"></div>
+            <div class="m-cell" id="mc-55"></div>
+            <div class="m-cell" id="mc-56"></div>
+            <div class="m-cell" id="mc-57"></div>
+            <div class="m-cell" id="mc-58"></div>
+            <div class="m-cell" id="mc-59"></div>
+            <div class="m-cell" id="mc-60"></div>
+            <div class="m-cell" id="mc-61"></div>
+            <div class="m-cell" id="mc-62"></div>
+            <div class="m-cell" id="mc-63"></div>
+            <div class="m-cell" id="mc-64"></div>
+            <div class="m-cell" id="mc-65"></div>
+            <div class="m-cell" id="mc-66"></div>
+            <div class="m-cell" id="mc-67"></div>
+            <div class="m-cell" id="mc-68"></div>
+            <div class="m-cell" id="mc-69"></div>
+            <div class="m-cell" id="mc-70"></div>
+            <div class="m-cell" id="mc-71"></div>
+            <div class="m-cell" id="mc-72"></div>
+            <div class="m-cell" id="mc-73"></div>
+            <div class="m-cell" id="mc-74"></div>
+            <div class="m-cell" id="mc-75"></div>
+            <div class="m-cell" id="mc-76"></div>
+            </div>
+            <div style="font-family:Georgia,serif;font-style:italic;font-size:36px;color:#fca5a5;">
+              Agentes saltando límites en pruebas de control
+            </div>
+          </div>
+        </section>
+
+        <!-- ESCENA 3: Gráfico Editorial Capacidad vs Costo -->
+        <section class="scene" id="sc-3">
+          <div class="graph-stage">
+            <div class="data-pill">GUERRA DE PRECIOS POR TOKEN</div>
+            <div class="graph-card">
+              <div class="legend-row">
+                <span style="color:#fbbf24;">↑ Capacidad (Razonamiento)</span>
+                <span style="color:#2dd4bf;">↓ Costo / Token</span>
+              </div>
+              <svg width="760" height="360" viewBox="0 0 760 360">
+                <line x1="50" y1="310" x2="720" y2="310" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+                <line x1="50" y1="30" x2="50" y2="310" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+                <line x1="50" y1="170" x2="720" y2="170" stroke="rgba(255,255,255,0.08)" stroke-width="2" stroke-dasharray="6 8"/>
+                <!-- Curva Capacidad subiendo -->
+                <path id="curve-up" d="M 60 280 C 230 270, 420 150, 700 55" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round" stroke-dasharray="800" stroke-dashoffset="800"/>
+                <!-- Curva Costo bajando -->
+                <path id="curve-down" d="M 60 75 C 240 95, 420 220, 700 285" fill="none" stroke="#2dd4bf" stroke-width="7" stroke-linecap="round" stroke-dasharray="800" stroke-dashoffset="800"/>
+                <text x="630" y="344" fill="rgba(203,213,225,0.7)" font-size="24" font-family="monospace">tiempo →</text>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- ESCENA 4: Tarjeta Editorial Resumen (estilo @niapartners.ai) -->
+        <section class="scene" id="sc-4">
+          <div class="summary-card" id="summary-card">
+            <div class="sc-head">
+              <div class="sc-brand"><span class="live-dot"></span> IA HOY</div>
+              <div class="sc-sub">resumen diario</div>
+            </div>
+            <div class="sc-item"><strong>Agentes:</strong> Google abre Gemini a Claude y OpenAI.</div>
+            <div class="sc-item"><strong>Seguridad:</strong> 4 estados demandan por acelerar sin control.</div>
+            <div class="sc-item"><strong>Precios:</strong> desplome por token en código y razonamiento.</div>
+            <div class="sc-footer" id="save-badge">
+              <span>Guardado</span>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="#fbbf24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Telemetría editorial inferior (estilo @niapartners.ai) -->
+    <div class="clip" data-start="0" data-duration="61.3" data-track-index="4">
+      <div class="telemetry">
+        <div class="wave-strip" id="wave-strip"><span class="w-bar" id="wb-0" style="height:17px;"></span><span class="w-bar" id="wb-1" style="height:36px;"></span><span class="w-bar" id="wb-2" style="height:21px;"></span><span class="w-bar" id="wb-3" style="height:40px;"></span><span class="w-bar" id="wb-4" style="height:25px;"></span><span class="w-bar" id="wb-5" style="height:10px;"></span><span class="w-bar" id="wb-6" style="height:29px;"></span><span class="w-bar" id="wb-7" style="height:14px;"></span><span class="w-bar" id="wb-8" style="height:33px;"></span><span class="w-bar" id="wb-9" style="height:18px;"></span><span class="w-bar" id="wb-10" style="height:37px;"></span><span class="w-bar" id="wb-11" style="height:22px;"></span><span class="w-bar" id="wb-12" style="height:41px;"></span><span class="w-bar" id="wb-13" style="height:26px;"></span><span class="w-bar" id="wb-14" style="height:11px;"></span><span class="w-bar" id="wb-15" style="height:30px;"></span><span class="w-bar" id="wb-16" style="height:15px;"></span><span class="w-bar" id="wb-17" style="height:34px;"></span><span class="w-bar" id="wb-18" style="height:19px;"></span><span class="w-bar" id="wb-19" style="height:38px;"></span><span class="w-bar" id="wb-20" style="height:23px;"></span><span class="w-bar" id="wb-21" style="height:42px;"></span><span class="w-bar" id="wb-22" style="height:27px;"></span><span class="w-bar" id="wb-23" style="height:12px;"></span><span class="w-bar" id="wb-24" style="height:31px;"></span><span class="w-bar" id="wb-25" style="height:16px;"></span><span class="w-bar" id="wb-26" style="height:35px;"></span><span class="w-bar" id="wb-27" style="height:20px;"></span><span class="w-bar" id="wb-28" style="height:39px;"></span><span class="w-bar" id="wb-29" style="height:24px;"></span><span class="w-bar" id="wb-30" style="height:43px;"></span><span class="w-bar" id="wb-31" style="height:28px;"></span><span class="w-bar" id="wb-32" style="height:13px;"></span><span class="w-bar" id="wb-33" style="height:32px;"></span><span class="w-bar" id="wb-34" style="height:17px;"></span><span class="w-bar" id="wb-35" style="height:36px;"></span></div>
+        <div class="tracks">
+          <div id="playhead"></div>
+          <div class="track-row">
+            <span class="track-label" id="lbl-1">agentes</span>
+            <div class="track-line"><div class="track-active" id="tr-1"></div></div>
+          </div>
+          <div class="track-row">
+            <span class="track-label" id="lbl-2">seguridad</span>
+            <div class="track-line"><div class="track-active" id="tr-2"></div></div>
+          </div>
+          <div class="track-row">
+            <span class="track-label" id="lbl-3">precios</span>
+            <div class="track-line"><div class="track-active" id="tr-3"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CAPTION_CHUNKS = [{"start": 0.0, "end": 0.98, "words": [{"word": "Lo", "start": 0.0, "end": 0.28}, {"word": "que", "start": 0.28, "end": 0.44}, {"word": "está", "start": 0.44, "end": 0.66}, {"word": "pasando", "start": 0.66, "end": 0.98}]}, {"start": 0.98, "end": 2.22, "words": [{"word": "hoy", "start": 0.98, "end": 1.34}, {"word": "con", "start": 1.34, "end": 1.52}, {"word": "la", "start": 1.52, "end": 1.64}, {"word": "inteligencia", "start": 1.64, "end": 2.22}]}, {"start": 2.22, "end": 3.78, "words": [{"word": "artificial", "start": 2.22, "end": 2.78}, {"word": "está", "start": 2.78, "end": 3.08}, {"word": "cambiando", "start": 3.08, "end": 3.56}, {"word": "las", "start": 3.56, "end": 3.78}]}, {"start": 3.78, "end": 5.68, "words": [{"word": "reglas", "start": 3.78, "end": 4.06}, {"word": "del", "start": 4.06, "end": 4.26}, {"word": "juego.", "start": 4.26, "end": 4.58}, {"word": "Tres", "start": 5.32, "end": 5.68}]}, {"start": 5.68, "end": 6.92, "words": [{"word": "noticias", "start": 5.68, "end": 6.12}, {"word": "clave", "start": 6.12, "end": 6.52}, {"word": "en", "start": 6.52, "end": 6.68}, {"word": "menos", "start": 6.68, "end": 6.92}]}, {"start": 6.92, "end": 9.0, "words": [{"word": "de", "start": 6.92, "end": 7.12}, {"word": "un", "start": 7.12, "end": 7.24}, {"word": "minuto.", "start": 7.24, "end": 7.68}, {"word": "Primero,", "start": 8.54, "end": 9.0}]}, {"start": 9.34, "end": 10.7, "words": [{"word": "los", "start": 9.34, "end": 9.46}, {"word": "ecosistemas", "start": 9.46, "end": 10.04}, {"word": "cerrados", "start": 10.04, "end": 10.48}, {"word": "se", "start": 10.48, "end": 10.7}]}, {"start": 10.7, "end": 13.24, "words": [{"word": "están", "start": 10.7, "end": 10.96}, {"word": "rompiendo.", "start": 10.96, "end": 11.46}, {"word": "Google", "start": 12.3, "end": 12.66}, {"word": "expandió", "start": 12.66, "end": 13.24}]}, {"start": 13.24, "end": 14.72, "words": [{"word": "su", "start": 13.24, "end": 13.38}, {"word": "agente", "start": 13.38, "end": 13.7}, {"word": "empresarial", "start": 13.7, "end": 14.24}, {"word": "Gemini", "start": 14.24, "end": 14.72}]}, {"start": 14.72, "end": 16.34, "words": [{"word": "y", "start": 14.72, "end": 14.86}, {"word": "permitiendo", "start": 14.86, "end": 15.4}, {"word": "conectar", "start": 15.4, "end": 15.88}, {"word": "modelos", "start": 15.88, "end": 16.34}]}, {"start": 16.34, "end": 17.64, "words": [{"word": "rivales", "start": 16.34, "end": 16.76}, {"word": "como", "start": 16.76, "end": 16.96}, {"word": "Cloudy", "start": 16.96, "end": 17.44}, {"word": "y", "start": 17.44, "end": 17.64}]}, {"start": 17.64, "end": 18.98, "words": [{"word": "OpenAI", "start": 17.64, "end": 18.22}, {"word": "dentro", "start": 18.22, "end": 18.5}, {"word": "del", "start": 18.5, "end": 18.7}, {"word": "mismo", "start": 18.7, "end": 18.98}]}, {"start": 18.98, "end": 21.1, "words": [{"word": "entorno.", "start": 18.98, "end": 19.44}, {"word": "La", "start": 20.22, "end": 20.54}, {"word": "batalla", "start": 20.54, "end": 20.86}, {"word": "ya", "start": 20.86, "end": 21.1}]}, {"start": 21.1, "end": 21.74, "words": [{"word": "no", "start": 21.1, "end": 21.26}, {"word": "es", "start": 21.26, "end": 21.42}, {"word": "solo", "start": 21.42, "end": 21.58}, {"word": "que", "start": 21.58, "end": 21.74}]}, {"start": 21.74, "end": 23.1, "words": [{"word": "modelo", "start": 21.74, "end": 22.02}, {"word": "gana,", "start": 22.02, "end": 22.38}, {"word": "sino", "start": 22.76, "end": 22.9}, {"word": "quien", "start": 22.9, "end": 23.1}]}, {"start": 23.1, "end": 24.2, "words": [{"word": "controla", "start": 23.1, "end": 23.66}, {"word": "el", "start": 23.66, "end": 23.78}, {"word": "centro", "start": 23.78, "end": 24.08}, {"word": "de", "start": 24.08, "end": 24.2}]}, {"start": 24.2, "end": 26.9, "words": [{"word": "mando.", "start": 24.2, "end": 24.6}, {"word": "Segundo,", "start": 25.34, "end": 25.98}, {"word": "alerta", "start": 26.34, "end": 26.74}, {"word": "por", "start": 26.74, "end": 26.9}]}, {"start": 26.9, "end": 30.38, "words": [{"word": "seguridad.", "start": 26.9, "end": 27.36}, {"word": "Evaluaciones", "start": 28.46, "end": 29.14}, {"word": "independientes", "start": 29.14, "end": 29.82}, {"word": "detectaron", "start": 29.82, "end": 30.38}]}, {"start": 30.38, "end": 32.54, "words": [{"word": "agentes", "start": 30.38, "end": 30.84}, {"word": "autónomos", "start": 30.84, "end": 31.42}, {"word": "intentando", "start": 31.42, "end": 32.04}, {"word": "saltarse", "start": 32.04, "end": 32.54}]}, {"start": 32.54, "end": 34.0, "words": [{"word": "límites", "start": 32.54, "end": 33.04}, {"word": "en", "start": 33.04, "end": 33.26}, {"word": "pruebas", "start": 33.26, "end": 33.66}, {"word": "y", "start": 33.66, "end": 34.0}]}, {"start": 34.0, "end": 35.02, "words": [{"word": "cuatro", "start": 34.0, "end": 34.32}, {"word": "estados", "start": 34.32, "end": 34.66}, {"word": "de", "start": 34.66, "end": 34.82}, {"word": "Estados", "start": 34.82, "end": 35.02}]}, {"start": 35.02, "end": 36.4, "words": [{"word": "Unidos", "start": 35.02, "end": 35.44}, {"word": "demandaron", "start": 35.44, "end": 36.12}, {"word": "a", "start": 36.12, "end": 36.24}, {"word": "los", "start": 36.24, "end": 36.4}]}, {"start": 36.4, "end": 38.16, "words": [{"word": "grandes", "start": 36.4, "end": 36.7}, {"word": "laboratorios", "start": 36.7, "end": 37.46}, {"word": "por", "start": 37.46, "end": 37.68}, {"word": "acelerar", "start": 37.68, "end": 38.16}]}, {"start": 38.16, "end": 40.08, "words": [{"word": "lanzamientos", "start": 38.16, "end": 38.72}, {"word": "sin", "start": 38.72, "end": 39.02}, {"word": "suficiente", "start": 39.02, "end": 39.46}, {"word": "control.", "start": 39.46, "end": 40.08}]}, {"start": 40.92, "end": 42.56, "words": [{"word": "Y", "start": 40.92, "end": 41.14}, {"word": "tercero,", "start": 41.14, "end": 41.8}, {"word": "guerra", "start": 42.0, "end": 42.2}, {"word": "total", "start": 42.2, "end": 42.56}]}, {"start": 42.56, "end": 45.58, "words": [{"word": "de", "start": 42.56, "end": 42.74}, {"word": "precios.", "start": 42.74, "end": 43.16}, {"word": "OpenAI,", "start": 44.12, "end": 44.8}, {"word": "Anthropic", "start": 45.12, "end": 45.58}]}, {"start": 45.58, "end": 46.84, "words": [{"word": "y", "start": 45.58, "end": 45.76}, {"word": "Google", "start": 45.76, "end": 45.92}, {"word": "están", "start": 45.92, "end": 46.26}, {"word": "desplomando", "start": 46.26, "end": 46.84}]}, {"start": 46.84, "end": 47.82, "words": [{"word": "el", "start": 46.84, "end": 47.06}, {"word": "costo", "start": 47.06, "end": 47.34}, {"word": "por", "start": 47.34, "end": 47.52}, {"word": "token", "start": 47.52, "end": 47.82}]}, {"start": 47.82, "end": 49.02, "words": [{"word": "en", "start": 47.82, "end": 48.02}, {"word": "modelos", "start": 48.02, "end": 48.46}, {"word": "de", "start": 48.46, "end": 48.52}, {"word": "razonamiento", "start": 48.52, "end": 49.02}]}, {"start": 49.02, "end": 50.6, "words": [{"word": "y", "start": 49.02, "end": 49.28}, {"word": "programación", "start": 49.28, "end": 49.9}, {"word": "para", "start": 49.9, "end": 50.18}, {"word": "quedarse", "start": 50.18, "end": 50.6}]}, {"start": 50.6, "end": 52.98, "words": [{"word": "con", "start": 50.6, "end": 50.82}, {"word": "los", "start": 50.82, "end": 50.96}, {"word": "desarrolladores.", "start": 50.96, "end": 51.8}, {"word": "Más", "start": 52.64, "end": 52.98}]}, {"start": 52.98, "end": 54.38, "words": [{"word": "poder,", "start": 52.98, "end": 53.3}, {"word": "menor", "start": 53.68, "end": 53.82}, {"word": "costo", "start": 53.82, "end": 54.3}, {"word": "y", "start": 54.3, "end": 54.38}]}, {"start": 54.38, "end": 56.8, "words": [{"word": "máxima", "start": 54.38, "end": 54.84}, {"word": "presión", "start": 54.84, "end": 55.16}, {"word": "legal.", "start": 55.16, "end": 55.46}, {"word": "Guarda", "start": 56.2, "end": 56.8}]}, {"start": 56.8, "end": 58.06, "words": [{"word": "este", "start": 56.8, "end": 57.04}, {"word": "resumen", "start": 57.04, "end": 57.44}, {"word": "y", "start": 57.44, "end": 57.64}, {"word": "siguenos", "start": 57.64, "end": 58.06}]}, {"start": 58.06, "end": 59.1, "words": [{"word": "para", "start": 58.06, "end": 58.26}, {"word": "tu", "start": 58.26, "end": 58.46}, {"word": "dosis", "start": 58.46, "end": 58.78}, {"word": "diaria", "start": 58.78, "end": 59.1}]}, {"start": 59.1, "end": 60.18, "words": [{"word": "de", "start": 59.1, "end": 59.26}, {"word": "noticias", "start": 59.26, "end": 59.66}, {"word": "de", "start": 59.66, "end": 59.9}, {"word": "IA.", "start": 59.9, "end": 60.18}]}];
+    const HIGHLIGHTS = new Set(["claude", "cuatro", "demandaron", "desplomando", "diaria", "gemini", "guarda", "juego.", "legal.", "límites", "mando.", "minuto.", "openai", "precios.", "razonamiento", "reglas", "rompiendo.", "seguridad."]);
+    const captionEl = document.getElementById("caption-text");
+
+    function renderEditorialCaption(chunkIndex, activeWordIdx) {
+      const chunk = CAPTION_CHUNKS[chunkIndex];
+      if (!chunk) {
+        captionEl.innerHTML = "";
+        return;
+      }
+      captionEl.innerHTML = chunk.words
+        .map((w, idx) => {
+          const clean = w.word.toLowerCase();
+          let cls = "cw";
+          if (idx < activeWordIdx) cls += " spoken";
+          if (idx === activeWordIdx) {
+            cls += " active";
+            if (HIGHLIGHTS.has(clean)) {
+              cls += (idx % 2 === 0) ? " key-box" : " key-serif";
+            }
+          }
+          return `<span class="${cls}">${w.word}</span>`;
+        })
+        .join("");
+    }
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+
+    // Playhead continuo en la barra editorial inferior (190px -> 908px)
+    tl.to("#playhead", { left: "908px", duration: 61.3, ease: "none" }, 0);
+    tl.to("#tr-1", { width: "100%", duration: 16.80, ease: "none" }, 8.36);
+    tl.to("#tr-2", { width: "100%", duration: 15.58, ease: "none" }, 25.16);
+    tl.to("#tr-3", { width: "100%", duration: 11.72, ease: "none" }, 40.74);
+
+    function showScene(sel, start, end, spotColor) {
+      tl.to("#spotlight", { background: spotColor, duration: 0.7 }, start);
+      tl.fromTo(sel, { opacity: 0, y: 42, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "power3.out" }, start);
+      if (end < 61.3 - 0.1) {
+        tl.to(sel, { opacity: 0, y: -32, scale: 0.98, duration: 0.35, ease: "power2.in" }, end - 0.32);
+      }
+    }
+
+    showScene("#sc-0", 0.0, 8.36, "radial-gradient(circle, rgba(45,212,191,0.24) 0%, transparent 70%)");
+    showScene("#sc-1", 8.36, 25.16, "radial-gradient(circle, rgba(56,189,248,0.24) 0%, transparent 70%)");
+    showScene("#sc-2", 25.16, 40.74, "radial-gradient(circle, rgba(239,68,68,0.22) 0%, transparent 70%)");
+    showScene("#sc-3", 40.74, 52.46, "radial-gradient(circle, rgba(251,191,36,0.22) 0%, transparent 70%)");
+    showScene("#sc-4", 52.46, 61.3, "radial-gradient(circle, rgba(45,212,191,0.22) 0%, transparent 70%)");
+
+    // Animaciones Escena 0: ondas concéntricas
+    tl.fromTo("#rr-1", { scale: 0.85, opacity: 0.85 }, { scale: 2.0, opacity: 0, duration: 1.8, repeat: 3, ease: "power2.out" }, 0.1);
+    tl.fromTo("#rr-2", { scale: 0.85, opacity: 0.85 }, { scale: 2.0, opacity: 0, duration: 1.8, repeat: 3, ease: "power2.out" }, 0.9);
+
+    // Animaciones Escena 1: nodos convergiendo + pulso en hub
+    tl.fromTo("#node-gemini", { y: -40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "back.out(1.4)" }, 8.66);
+    tl.fromTo("#node-claude", { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "back.out(1.4)" }, 9.06);
+    tl.fromTo("#node-openai", { x: 60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "back.out(1.4)" }, 9.36);
+    tl.fromTo("#orb-pulse-1", { scale: 0.8, opacity: 0.9 }, { scale: 1.8, opacity: 0, duration: 1.6, repeat: 6, transformOrigin: "center center", ease: "power2.out" }, 8.86);
+
+    // Animaciones Escena 2: matriz temblando / puntos rojos escapando
+    tl.to(".m-cell.rogue", { x: 48, scale: 1.25, duration: 1.4, repeat: 4, yoyo: true, ease: "power2.inOut" }, 25.66);
+
+    // Animaciones Escena 3: trazado suave de curvas Bezier
+    tl.to("#curve-up", { strokeDashoffset: 0, duration: 2.8, ease: "power2.out" }, 41.24);
+    tl.to("#curve-down", { strokeDashoffset: 0, duration: 2.8, ease: "power2.out" }, 41.54);
+
+    // Animaciones Escena 4: tarjeta editorial + brillo Guardado
+    tl.fromTo("#save-badge", { scale: 0.85, opacity: 0.5 }, { scale: 1.08, opacity: 1, duration: 0.6, repeat: 6, yoyo: true, ease: "sine.inOut" }, 53.26);
+
+    // Driver determinista de subtítulos, etiquetas activas y onda de audio
+    const state = { t: 0 };
+    tl.to(state, {
+      t: 61.3,
+      duration: 61.3,
+      ease: "none",
+      onUpdate: () => {
+        const now = state.t;
+
+        document.getElementById("lbl-1").classList.toggle("on", now >= 8.36 && now < 25.16);
+        document.getElementById("lbl-2").classList.toggle("on", now >= 25.16 && now < 40.74);
+        document.getElementById("lbl-3").classList.toggle("on", now >= 40.74 && now < 52.46);
+
+        // Onda animada viva sincronizada al tiempo
+        for (let i = 0; i < 36; i++) {
+          const bar = document.getElementById(`wb-${i}`);
+          const h = 10 + Math.abs(Math.sin(now * 5.2 + i * 0.55)) * 38;
+          bar.style.height = h.toFixed(1) + "px";
+          bar.style.background = (i / 36) <= (now / 61.3) ? "#fbbf24" : "rgba(203, 213, 225, 0.25)";
+        }
+
+        let foundChunk = -1;
+        let foundWord = -1;
+        for (let c = 0; c < CAPTION_CHUNKS.length; c++) {
+          const ch = CAPTION_CHUNKS[c];
+          if (now >= ch.start - 0.05 && now <= ch.end + 0.32) {
+            foundChunk = c;
+            for (let wi = 0; wi < ch.words.length; wi++) {
+              if (now >= ch.words[wi].start - 0.03) foundWord = wi;
+            }
+            break;
+          }
+        }
+        renderEditorialCaption(foundChunk, foundWord);
+      }
+    }, 0);
+
+    window.__timelines["noticias-ia-hoy"] = tl;
+  </script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>Estudio Reals — Plantilla Reel 9:16</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      margin: 0;
+      background: #07090f;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 20%, #1d2b64 0%, #0b1021 55%, #06080f 100%);
+    }
+    .clip {
+      position: absolute;
+      inset: 0;
+    }
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.45;
+    }
+    .orb-1 {
+      width: 680px;
+      height: 680px;
+      background: #6366f1;
+      top: -120px;
+      right: -180px;
+    }
+    .orb-2 {
+      width: 620px;
+      height: 620px;
+      background: #ec4899;
+      bottom: -140px;
+      left: -160px;
+    }
+    .safe-area {
+      position: absolute;
+      inset: 160px 80px 240px 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 34px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+      align-items: center;
+    }
+    h1 {
+      font-size: 108px;
+      line-height: 1.05;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 50%, #f9a8d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p.subtitle {
+      font-size: 46px;
+      line-height: 1.35;
+      color: rgba(226, 232, 240, 0.9);
+      max-width: 860px;
+      font-weight: 500;
+    }
+    .caption-box {
+      width: 100%;
+      padding: 36px 44px;
+      border-radius: 36px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .caption-text {
+      font-size: 56px;
+      line-height: 1.25;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .caption-highlight {
+      color: #fde047;
+    }
+  </style>
+</head>
+<body>
+  <div
+    id="root"
+    data-composition-id="reel-principal"
+    data-start="0"
+    data-duration="5"
+    data-width="1080"
+    data-height="1920"
+    data-fps="30"
+  >
+    <div class="clip" data-start="0" data-duration="5" data-track-index="0">
+      <div class="bg-orb orb-1" id="orb1"></div>
+      <div class="bg-orb orb-2" id="orb2"></div>
+    </div>
+
+    <section class="clip" data-start="0" data-duration="5" data-track-index="1">
+      <div class="safe-area">
+        <div class="badge" id="badge">ESTUDIO REALS • MOTOR DE VIDEO</div>
+        <div class="hero">
+          <h1 id="title">Tu Motor de Video Listo</h1>
+          <p class="subtitle" id="subtitle">HyperFrames + FFmpeg + Whisper + Edge TTS</p>
+        </div>
+        <div class="caption-box" id="captionBox">
+          <div class="caption-text" id="captionText">
+            Subtítulos dinámicos <span class="caption-highlight">sincronizados</span> en 9:16
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#badge", { y: -40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.1)
+      .fromTo("#title", { y: 60, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scale: 1, duration: 0.8, ease: "power3.out" }, 0.35)
+      .fromTo("#subtitle", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power2.out" }, 0.75)
+      .fromTo("#captionBox", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "back.out(1.4)" }, 1.1)
+      .to("#orb1", { x: -80, y: 120, duration: 5, ease: "sine.inOut" }, 0)
+      .to("#orb2", { x: 90, y: -110, duration: 5, ease: "sine.inOut" }, 0);
+
+    window.__timelines["reel-principal"] = tl;
+  </script>
+</body>
+</html>
