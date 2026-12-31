@@ -1,0 +1,41 @@
+{
+  "nombre": "educativo",
+  "descripcion": "Estilo claro y directo para explicar conceptos, tutoriales y tips en 9:16.",
+  "resolucion": { "width": 1080, "height": 1920, "fps": 30 },
+  "colores": {
+    "fondo": "#07101f",
+    "fondo_secundario": "#0f1e38",
+    "superficie": "rgba(15, 23, 42, 0.84)",
+    "texto": "#f8fafc",
+    "texto_secundario": "#cbd5e1",
+    "acento": "#fde047",
+    "acento_secundario": "#38bdf8",
+    "borde": "rgba(56, 189, 248, 0.35)"
+  },
+  "tipografia": {
+    "principal": "Inter",
+    "enfasis": "Montserrat",
+    "tamano_titulo": 76,
+    "tamano_subtitulo": 54
+  },
+  "subtitulos": {
+    "componente_catalogo": "caption-pill-karaoke",
+    "palabras_por_bloque": 4,
+    "posicion": "inferior",
+    "mayusculas": true,
+    "resaltado": "pill"
+  },
+  "transiciones": {
+    "componente_catalogo": "blur-in",
+    "anotacion_catalogo": "vox-annotate",
+    "cierre_catalogo": "cta-close",
+    "duracion_seg": 0.35
+  },
+  "audio": {
+    "voz_default": "es-PE-AlexNeural",
+    "velocidad_default": "+10%",
+    "lufs_objetivo": -14.0,
+    "ducking_ratio": 6.0,
+    "ducking_threshold": 0.03
+  }
+}

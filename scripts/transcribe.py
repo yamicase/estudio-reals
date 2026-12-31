@@ -1,4 +1,4 @@
-"""Transcriptor con Whisper (faster-whisper) con timestamps a nivel de palabra."""
+"""Transcriptor con Whisper (faster-whisper) en español con timestamps por palabra. Nunca traduce."""
 
 from __future__ import annotations
 
@@ -11,9 +11,13 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 from faster_whisper import WhisperModel
 
+MIN_PIPELINE_MODELS = frozenset(
+    {"small", "medium", "large-v2", "large-v3", "turbo", "distil-large-v3"}
+)
+
 
 def format_srt_time(seconds: float) -> str:
-    ms = int(round(seconds * 1000))
+    ms = int(round(max(0.0, seconds) * 1000))
     hours, rem = divmod(ms, 3_600_000)
     minutes, rem = divmod(rem, 60_000)
     secs, millis = divmod(rem, 1000)
@@ -27,17 +31,27 @@ def transcribe_file(
     language: str | None = "es",
     device: str = "cpu",
     compute_type: str = "int8",
+    output_stem: str | None = None,
+    enforce_min_small: bool = False,
 ) -> dict:
+    """Transcribe audio/video en español (task='transcribe', nunca traduce) con tiempos por palabra."""
     if not input_path.exists():
         raise FileNotFoundError(f"No existe el archivo de entrada: {input_path}")
 
+    if enforce_min_small and model_size not in MIN_PIPELINE_MODELS:
+        raise ValueError(
+            f"Modelo Whisper '{model_size}' no permitido en el pipeline. "
+            f"Usa 'small' como mínimo ({', '.join(sorted(MIN_PIPELINE_MODELS))})."
+        )
+
     output_dir.mkdir(parents=True, exist_ok=True)
-    stem = input_path.stem
+    stem = output_stem or input_path.stem
 
     model = WhisperModel(model_size, device=device, compute_type=compute_type)
     segments_iter, info = model.transcribe(
         str(input_path),
-        language=language,
+        language=language or "es",
+        task="transcribe",  # Explícito: nunca traducir
         word_timestamps=True,
         vad_filter=True,
     )
@@ -58,11 +72,14 @@ def transcribe_file(
         words = []
         if seg.words:
             for w in seg.words:
+                clean = w.word.strip()
+                if not clean:
+                    continue
                 entry = {
-                    "word": w.word.strip(),
-                    "start": round(w.start, 3),
-                    "end": round(w.end, 3),
-                    "probability": round(w.probability, 3),
+                    "word": clean,
+                    "start": round(float(w.start), 3),
+                    "end": round(float(w.end), 3),
+                    "probability": round(float(w.probability), 3),
                 }
                 words.append(entry)
                 all_words.append(entry)
@@ -70,8 +87,8 @@ def transcribe_file(
         segments_data.append(
             {
                 "id": idx,
-                "start": round(seg.start, 3),
-                "end": round(seg.end, 3),
+                "start": round(float(seg.start), 3),
+                "end": round(float(seg.end), 3),
                 "text": seg_text,
                 "words": words,
             }
@@ -87,9 +104,11 @@ def transcribe_file(
         json.dumps(
             {
                 "source": str(input_path),
+                "model": model_size,
+                "task": "transcribe",
                 "language": info.language,
-                "language_probability": round(info.language_probability, 3),
-                "duration": round(info.duration, 3),
+                "language_probability": round(float(info.language_probability), 3),
+                "duration": round(float(info.duration), 3),
                 "text": " ".join(full_text_parts).strip(),
                 "segments": segments_data,
                 "words": all_words,
@@ -101,8 +120,10 @@ def transcribe_file(
     )
 
     return {
+        "model": model_size,
+        "task": "transcribe",
         "language": info.language,
-        "duration": round(info.duration, 3),
+        "duration": round(float(info.duration), 3),
         "segments": len(segments_data),
         "words": len(all_words),
         "srt": str(srt_path),
@@ -112,7 +133,7 @@ def transcribe_file(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Transcribe audio o video con Whisper.")
+    parser = argparse.ArgumentParser(description="Transcribe audio o video en español con Whisper.")
     parser.add_argument("input", type=Path, help="Archivo de audio o video a transcribir.")
     parser.add_argument(
         "--out-dir",
@@ -125,25 +146,23 @@ def main() -> None:
         "--model",
         "-m",
         default="small",
-        help="Modelo Whisper: tiny, base, small, medium, large-v3 (default: small).",
+        help="Modelo Whisper: small (mínimo recomendado), medium, large-v3, turbo.",
     )
     parser.add_argument(
         "--language",
         "-l",
         default="es",
-        help="Código de idioma (ej: es, en) o 'auto' para detección automática.",
+        help="Código de idioma (default: es).",
     )
     parser.add_argument("--device", default="cpu", help="cpu o cuda (default: cpu).")
     parser.add_argument("--compute-type", default="int8", help="int8, float16, float32.")
 
     args = parser.parse_args()
-    lang = None if args.language.lower() == "auto" else args.language
-
     res = transcribe_file(
         input_path=args.input,
         output_dir=args.out_dir,
         model_size=args.model,
-        language=lang,
+        language=args.language,
         device=args.device,
         compute_type=args.compute_type,
     )

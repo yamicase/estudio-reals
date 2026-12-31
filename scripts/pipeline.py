@@ -1,99 +1,423 @@
-"""Orquestador del motor de video: Edge TTS -> Whisper -> HyperFrames -> FFmpeg."""
+"""Pipeline modular por pasos para Estudio Reals (modos: camara y voz).
+
+Uso esperado:
+  uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/x.mp4 --estilo educativo
+  uv run scripts/pipeline.py --modo voz --entrada guion.txt --estilo noticia
+  uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/x.mp4 --estilo educativo --paso transcribir
+"""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
-import subprocess
+import sys
 from pathlib import Path
 
-from ffmpeg_utils import build_env_with_ffmpeg
-from media import burn_subtitles, mux_media, probe_info
-from transcribe import transcribe_file
-from tts import DEFAULT_VOICE, synthesize
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from audio_mix import run_audio_export_step
+from componer import build_composition_html, run_hyperframes_render
+from cortes import run_cuts_step
+from guion import build_guion_json
+from media import extract_audio, probe_info, to_vertical
+from proyecto import ProyectoPaths, ROOT_DIR, load_style, slugify_name
+from transcribe import MIN_PIPELINE_MODELS, transcribe_file
+from tts import synthesize
+
+PASOS_ORDEN = ("voz", "transcribir", "cortar", "guion", "componer", "render", "audio")
 
 
-def run_hyperframes_render(composition: Path, output_mp4: Path, fps: int = 30) -> None:
-    env = build_env_with_ffmpeg()
-    output_mp4.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        "npx.cmd",
-        "hyperframes",
-        "render",
-        "-c",
-        str(composition),
-        "-o",
-        str(output_mp4),
-        "--fps",
-        str(fps),
-    ]
-    subprocess.run(cmd, check=True, env=env)
+def resolve_input_path(raw: str) -> Path:
+    p = Path(raw)
+    if p.exists():
+        return p.resolve()
+    rel = ROOT_DIR / raw
+    if rel.exists():
+        return rel.resolve()
+    return p
+
+
+def paso_voz(
+    modo: str,
+    entrada: str,
+    estilo: dict,
+    proyecto: ProyectoPaths,
+    voz: str | None,
+    velocidad: str | None,
+) -> dict:
+    """Paso 1: En modo voz genera audio Edge TTS; en modo camara normaliza copia 9:16 y extrae audio WAV."""
+    if modo == "voz":
+        entrada_path = resolve_input_path(entrada)
+        if entrada_path.is_file():
+            texto = entrada_path.read_text(encoding="utf-8").strip()
+            origen = str(entrada_path)
+        else:
+            texto = entrada.strip()
+            origen = "texto_inline"
+        if not texto:
+            raise ValueError("El guion de texto está vacío.")
+
+        voz_elegida = voz or estilo["audio"]["voz_default"]
+        rate_elegido = velocidad or estilo["audio"]["velocidad_default"]
+        audio_mp3 = proyecto.dir_voz / "voz.mp3"
+        audio_wav = proyecto.dir_voz / "audio_16k.wav"
+
+        tts_info = asyncio.run(
+            synthesize(
+                text=texto,
+                output_audio=audio_mp3,
+                voice=voz_elegida,
+                rate=rate_elegido,
+                pitch="+0Hz",
+                save_subtitles=True,
+            )
+        )
+        extract_audio(audio_mp3, audio_wav)
+        media_info = probe_info(audio_mp3)
+        return {
+            "modo": "voz",
+            "origen": origen,
+            "voice": voz_elegida,
+            "rate": rate_elegido,
+            "audio_principal": str(audio_mp3),
+            "audio_whisper_wav": str(audio_wav),
+            "duration": round(media_info["duration"], 3),
+            "words_tts": tts_info["words_count"],
+        }
+
+    # Modo camara: NUNCA modificar el video original en videos-en-bruto/
+    video_origen = resolve_input_path(entrada)
+    if not video_origen.is_file():
+        raise FileNotFoundError(f"No se encontró el video de entrada: {entrada}")
+
+    res = estilo["resolucion"]
+    video_9x16 = proyecto.dir_voz / "video_9x16.mp4"
+    audio_wav = proyecto.dir_voz / "audio_16k.wav"
+
+    to_vertical(
+        video_origen,
+        video_9x16,
+        width=int(res["width"]),
+        height=int(res["height"]),
+        fps=int(res["fps"]),
+    )
+    extract_audio(video_9x16, audio_wav)
+    media_info = probe_info(video_9x16)
+    return {
+        "modo": "camara",
+        "video_original": str(video_origen),
+        "video_trabajo_9x16": str(video_9x16),
+        "audio_principal": str(video_9x16),
+        "audio_whisper_wav": str(audio_wav),
+        "duration": round(media_info["duration"], 3),
+        "video": media_info["video"],
+    }
+
+
+def paso_transcribir(
+    proyecto: ProyectoPaths,
+    estado: dict,
+    modelo_whisper: str,
+) -> dict:
+    """Paso 2: Transcribe en español con faster-whisper (mínimo small, task='transcribe', tiempos por palabra)."""
+    info_voz = estado.get("pasos_completados", {}).get("voz")
+    if info_voz and Path(info_voz["audio_whisper_wav"]).exists():
+        audio_wav = Path(info_voz["audio_whisper_wav"])
+    else:
+        audio_wav = proyecto.dir_voz / "audio_16k.wav"
+        if not audio_wav.exists():
+            raise FileNotFoundError(
+                f"No existe {audio_wav}. Ejecuta primero el paso 'voz'."
+            )
+
+    return transcribe_file(
+        input_path=audio_wav,
+        output_dir=proyecto.dir_transcripcion,
+        model_size=modelo_whisper,
+        language="es",
+        output_stem="transcripcion",
+        enforce_min_small=True,
+    )
+
+
+def paso_cortar(
+    modo: str,
+    estilo: dict,
+    proyecto: ProyectoPaths,
+    estado: dict,
+    max_silencio: float,
+    margen_corte: float,
+) -> dict:
+    """Paso 3: En modo camara quita silencios > 0.6s y muletillas con margen seguro y recalcula tiempos."""
+    info_tr = estado.get("pasos_completados", {}).get("transcribir")
+    tr_json = Path(info_tr["json"]) if info_tr and Path(info_tr["json"]).exists() else proyecto.dir_transcripcion / "transcripcion.json"
+    if not tr_json.exists():
+        raise FileNotFoundError(f"No existe {tr_json}. Ejecuta primero 'transcribir'.")
+
+    video_9x16 = None
+    if modo == "camara":
+        info_voz = estado.get("pasos_completados", {}).get("voz")
+        video_9x16 = (
+            Path(info_voz["video_trabajo_9x16"])
+            if info_voz and Path(info_voz.get("video_trabajo_9x16", "")).exists()
+            else proyecto.dir_voz / "video_9x16.mp4"
+        )
+
+    return run_cuts_step(
+        modo=modo,
+        transcripcion_json=tr_json,
+        output_dir=proyecto.dir_cortes,
+        video_9x16=video_9x16,
+        max_silence=max_silencio,
+        margin=margen_corte,
+        fps=int(estilo["resolucion"]["fps"]),
+    )
+
+
+def paso_guion(
+    modo: str,
+    estilo: dict,
+    proyecto: ProyectoPaths,
+    estado: dict,
+    forzar_guion: bool = False,
+) -> dict:
+    """Paso 4: Genera proyectos/<nombre>/guion.json editable (cortes, subtítulos, títulos y transiciones)."""
+    tr_cortada = proyecto.dir_cortes / "transcripcion_cortada.json"
+    tr_orig = proyecto.dir_transcripcion / "transcripcion.json"
+    tr_json = tr_cortada if tr_cortada.exists() else tr_orig
+    if not tr_json.exists():
+        raise FileNotFoundError("No existe transcripción. Ejecuta primero 'transcribir' (y 'cortar' en modo camara).")
+
+    cortes_json = proyecto.dir_cortes / "cortes.json"
+    if modo == "camara":
+        video_cortado = proyecto.dir_cortes / "video_cortado.mp4"
+        video_9x16 = proyecto.dir_voz / "video_9x16.mp4"
+        video_fondo = video_cortado if video_cortado.exists() else video_9x16
+        audio_voz = video_fondo
+    else:
+        video_fondo = None
+        audio_voz = proyecto.dir_voz / "voz.mp3"
+
+    return build_guion_json(
+        nombre_proyecto=proyecto.nombre,
+        modo=modo,
+        estilo=estilo,
+        transcripcion_json=tr_json,
+        cortes_json=cortes_json if cortes_json.exists() else None,
+        video_fondo=video_fondo,
+        audio_voz=audio_voz,
+        guion_out=proyecto.guion_json,
+        forzar=forzar_guion,
+    )
+
+
+def paso_componer(
+    estilo: dict,
+    proyecto: ProyectoPaths,
+) -> dict:
+    """Paso 5: Genera la composición HyperFrames 1080x1920 @ 30fps desde guion.json + estilo."""
+    if not proyecto.guion_json.exists():
+        raise FileNotFoundError(
+            f"No existe {proyecto.guion_json}. Ejecuta primero el paso 'guion'."
+        )
+    return build_composition_html(
+        guion_path=proyecto.guion_json,
+        estilo=estilo,
+        output_dir=proyecto.dir_composicion,
+    )
+
+
+def paso_render(
+    estilo: dict,
+    proyecto: ProyectoPaths,
+    calidad: str = "looks",
+    workers: int | None = None,
+    omitir_check: bool = False,
+) -> dict:
+    """Paso 6: Ejecuta hyperframes check y renderiza proyectos/<nombre>/05_composicion/render_raw.mp4."""
+    comp_html = proyecto.dir_composicion / "index.html"
+    if not comp_html.exists():
+        raise FileNotFoundError(
+            f"No existe {comp_html}. Ejecuta primero el paso 'componer'."
+        )
+    fps = int(estilo["resolucion"]["fps"])
+    output_mp4 = proyecto.dir_composicion / "render_raw.mp4"
+    return run_hyperframes_render(
+        composition_html=comp_html,
+        output_mp4=output_mp4,
+        fps=fps,
+        quality=calidad,
+        workers=workers,
+        skip_check=omitir_check,
+    )
+
+
+def paso_audio(
+    modo: str,
+    estilo: dict,
+    proyecto: ProyectoPaths,
+    musica: str | None = None,
+    sin_musica: bool = False,
+    volumen_musica: float = 0.28,
+    lufs: float | None = None,
+    carpeta_salida: Path | None = None,
+) -> dict:
+    """Paso 7: Aplica ducking de música bajo la voz, normaliza a -14 LUFS y exporta sin sobrescribir."""
+    render_mp4 = proyecto.dir_composicion / "render_raw.mp4"
+    if not render_mp4.exists():
+        raise FileNotFoundError(
+            f"No existe {render_mp4}. Ejecuta primero el paso 'render'."
+        )
+
+    guion_musica: str | None = None
+    voice_source: Path = render_mp4
+    if proyecto.guion_json.exists():
+        guion = json.loads(proyecto.guion_json.read_text(encoding="utf-8"))
+        fuentes = guion.get("fuentes", {})
+        guion_musica = fuentes.get("musica_fondo")
+        voz_raw = fuentes.get("audio_voz")
+        if voz_raw and Path(voz_raw).exists():
+            voice_source = Path(voz_raw)
+    elif modo == "voz" and (proyecto.dir_voz / "voz.mp3").exists():
+        voice_source = proyecto.dir_voz / "voz.mp3"
+
+    musica_resuelta = None
+    if musica is not None:
+        if musica.strip().lower() == "auto":
+            musica_resuelta = "auto"
+        else:
+            musica_resuelta = str(resolve_input_path(musica))
+
+    return run_audio_export_step(
+        nombre_proyecto=proyecto.nombre,
+        render_video=render_mp4,
+        voice_source=voice_source,
+        estilo=estilo,
+        output_audio_dir=proyecto.dir_audio,
+        musica_arg=musica_resuelta,
+        guion_musica=guion_musica,
+        sin_musica=sin_musica,
+        bgm_volume=volumen_musica,
+        lufs_objetivo=lufs,
+        export_dir=carpeta_salida,
+    )
+
+
+def compute_steps_to_run(
+    paso: str | None,
+    desde: str | None,
+    hasta: str | None,
+) -> list[str]:
+    if paso:
+        return [paso]
+    i0 = PASOS_ORDEN.index(desde) if desde else 0
+    i1 = PASOS_ORDEN.index(hasta) if hasta else len(PASOS_ORDEN) - 1
+    if i0 > i1:
+        raise ValueError(f"--desde '{desde}' no puede ir después de --hasta '{hasta}'.")
+    return list(PASOS_ORDEN[i0 : i1 + 1])
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Pipeline completo: Edge TTS + Whisper + HyperFrames + FFmpeg."
+        description="Pipeline modular Estudio Reals (1080x1920, 30fps) — modos camara y voz."
     )
-    parser.add_argument("--text", "-t", required=True, help="Guion para generar la voz con Edge TTS.")
-    parser.add_argument("--name", "-n", default="reel_final", help="Nombre base de salida (sin extensión).")
-    parser.add_argument("--voice", "-v", default=DEFAULT_VOICE, help="Voz de Edge TTS.")
-    parser.add_argument("--whisper-model", "-m", default="base", help="Modelo Whisper (tiny, base, small, medium).")
-    parser.add_argument("--composition", "-c", type=Path, default=Path("index.html"), help="Composición HyperFrames.")
-    parser.add_argument("--bgm", type=Path, default=None, help="Música de fondo opcional.")
-    parser.add_argument("--burn-subs", action="store_true", help="Quemar los subtítulos SRT en el video final.")
-    parser.add_argument("--fps", type=int, default=30, help="FPS del render HyperFrames.")
+    parser.add_argument("--modo", choices=("camara", "voz"), required=True, help="Modo de entrada.")
+    parser.add_argument("--entrada", required=True, help="Video (modo camara) o archivo .txt / texto (modo voz).")
+    parser.add_argument("--estilo", default="educativo", help="Nombre del estilo en estilos/<nombre>.json.")
+    parser.add_argument("--nombre", default=None, help="Nombre del proyecto en proyectos/<nombre>/ (opcional).")
+    parser.add_argument("--voz", default=None, help="Voz Edge TTS (solo modo voz; por defecto la del estilo).")
+    parser.add_argument("--velocidad", default=None, help="Velocidad Edge TTS, ej: +10%%.")
+    parser.add_argument(
+        "--modelo-whisper",
+        default="small",
+        choices=sorted(MIN_PIPELINE_MODELS),
+        help="Modelo Whisper en español (mínimo small; default: small).",
+    )
+    parser.add_argument("--paso", choices=PASOS_ORDEN, default=None, help="Ejecutar únicamente este paso.")
+    parser.add_argument("--desde", choices=PASOS_ORDEN, default=None, help="Iniciar desde este paso.")
+    parser.add_argument("--hasta", choices=PASOS_ORDEN, default=None, help="Detener tras completar este paso.")
+    parser.add_argument("--max-silencio", type=float, default=0.6, help="Silencio máximo permitido en modo camara (default: 0.6s).")
+    parser.add_argument("--margen-corte", type=float, default=0.10, help="Margen de seguridad por corte en segundos (default: 0.10s).")
+    parser.add_argument("--forzar-guion", action="store_true", help="Sobrescribir guion.json aunque editado_manualmente sea true.")
+    parser.add_argument(
+        "--calidad",
+        default="looks",
+        choices=("draft", "looks", "delivery", "standard", "high"),
+        help="Calidad de render de HyperFrames (default: looks).",
+    )
+    parser.add_argument("--workers", type=int, default=None, help="Número de workers paralelos para HyperFrames render.")
+    parser.add_argument("--omitir-check", action="store_true", help="Saltar hyperframes check antes de renderizar.")
+    parser.add_argument(
+        "--musica",
+        default=None,
+        help="Ruta de música de fondo (.mp3/.wav) o 'auto' para cama ambiental con ducking automático bajo la voz.",
+    )
+    parser.add_argument("--sin-musica", action="store_true", help="Ignorar música de fondo aunque esté definida en guion.json.")
+    parser.add_argument("--volumen-musica", type=float, default=0.28, help="Ganancia base de la música antes del ducking (default: 0.28).")
+    parser.add_argument("--lufs", type=float, default=None, help="Objetivo integrado de volumen en LUFS (default del estilo: -14.0).")
+    parser.add_argument("--carpeta-salida", type=Path, default=None, help="Carpeta alternativa de exportación (default: exportados/).")
 
     args = parser.parse_args()
+    estilo = load_style(args.estilo)
+    nombre_proyecto = slugify_name(args.nombre or args.entrada)
+    proyecto = ProyectoPaths.for_name(nombre_proyecto)
+    estado = proyecto.load_estado()
+    estado.update({"modo": args.modo, "entrada": args.entrada, "estilo": args.estilo})
 
-    audio_path = Path("assets/audio") / f"{args.name}.mp3"
-    subs_dir = Path("assets/subtitulos")
-    raw_render = Path("assets") / f"{args.name}_sin_audio.mp4"
-    muxed_out = Path("exportados") / f"{args.name}.mp4"
+    pasos = compute_steps_to_run(args.paso, args.desde, args.hasta)
+    resultados: dict[str, dict] = {}
 
-    print("1/4 Generando voz con Edge TTS...")
-    tts_res = asyncio.run(
-        synthesize(
-            text=args.text,
-            output_audio=audio_path,
-            voice=args.voice,
-            rate="+0%",
-            pitch="+0Hz",
-            save_subtitles=True,
-        )
-    )
-    audio_info = probe_info(audio_path)
-    print(f"    Audio listo ({audio_info['duration']:.2f}s): {audio_path}")
+    for step in pasos:
+        if step == "voz":
+            print(f"[1/7 voz] Modo={args.modo} · Proyecto={proyecto.nombre}")
+            res = paso_voz(args.modo, args.entrada, estilo, proyecto, args.voz, args.velocidad)
+        elif step == "transcribir":
+            print(f"[2/7 transcribir] Whisper ({args.modelo_whisper}, es, task=transcribe)")
+            res = paso_transcribir(proyecto, estado, args.modelo_whisper)
+        elif step == "cortar":
+            print(f"[3/7 cortar] Silencios > {args.max_silencio}s y muletillas (margen={args.margen_corte}s)")
+            res = paso_cortar(args.modo, estilo, proyecto, estado, args.max_silencio, args.margen_corte)
+        elif step == "guion":
+            print(f"[4/7 guion] Generando {proyecto.guion_json.name} (estilo={estilo['nombre']})")
+            res = paso_guion(args.modo, estilo, proyecto, estado, forzar_guion=args.forzar_guion)
+        elif step == "componer":
+            print(f"[5/7 componer] Composición HyperFrames 1080x1920 @ {estilo['resolucion']['fps']}fps (estilo={estilo['nombre']})")
+            res = paso_componer(estilo, proyecto)
+        elif step == "render":
+            print(f"[6/7 render] Validando y renderizando con HyperFrames (calidad={args.calidad})")
+            res = paso_render(
+                estilo,
+                proyecto,
+                calidad=args.calidad,
+                workers=args.workers,
+                omitir_check=args.omitir_check,
+            )
+        elif step == "audio":
+            print(f"[7/7 audio] Mezcla con ducking + normalización a {args.lufs or estilo['audio']['lufs_objetivo']} LUFS + export sin sobrescribir")
+            res = paso_audio(
+                args.modo,
+                estilo,
+                proyecto,
+                musica=args.musica,
+                sin_musica=args.sin_musica,
+                volumen_musica=args.volumen_musica,
+                lufs=args.lufs,
+                carpeta_salida=args.carpeta_salida,
+            )
+        else:
+            raise NotImplementedError(
+                f"El paso '{step}' se implementará en la siguiente etapa del plan."
+            )
 
-    print("2/4 Transcribiendo con Whisper (timestamps por palabra)...")
-    whisper_res = transcribe_file(
-        input_path=audio_path,
-        output_dir=subs_dir,
-        model_size=args.whisper_model,
-        language="es",
-    )
-    print(f"    Subtítulos listos: {whisper_res['srt']} ({whisper_res['words']} palabras)")
+        estado.setdefault("pasos_completados", {})[step] = res
+        proyecto.save_estado(estado)
+        resultados[step] = res
 
-    print("3/4 Renderizando composición con HyperFrames...")
-    run_hyperframes_render(args.composition, raw_render, fps=args.fps)
-    print(f"    Render visual listo: {raw_render}")
-
-    print("4/4 Uniendo video y audio con FFmpeg...")
-    if args.burn_subs:
-        temp_muxed = Path("assets") / f"{args.name}_muxed.mp4"
-        mux_media(raw_render, audio_path, temp_muxed, bgm_path=args.bgm)
-        burn_subtitles(temp_muxed, Path(whisper_res["srt"]), muxed_out)
-    else:
-        mux_media(raw_render, audio_path, muxed_out, bgm_path=args.bgm)
-
-    summary = {
-        "video_final": str(muxed_out),
-        "audio": tts_res["audio"],
-        "srt": whisper_res["srt"],
-        "subtitulos_json": whisper_res["json"],
-    }
-    print("\nPipeline completado:")
-    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    print("\n=== RESUMEN DE EJECUCIÓN ===")
+    print(json.dumps({"proyecto": str(proyecto.base), "resultados": resultados}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

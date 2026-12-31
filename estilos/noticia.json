@@ -1,0 +1,41 @@
+{
+  "nombre": "noticia",
+  "descripcion": "Estilo editorial tipo noticiero tech/IA inspirado en @niapartners.ai.",
+  "resolucion": { "width": 1080, "height": 1920, "fps": 30 },
+  "colores": {
+    "fondo": "#071618",
+    "fondo_secundario": "#103136",
+    "superficie": "rgba(7, 22, 24, 0.88)",
+    "texto": "#f8fafc",
+    "texto_secundario": "#cbd5e1",
+    "acento": "#fbbf24",
+    "acento_secundario": "#2dd4bf",
+    "borde": "rgba(251, 191, 36, 0.55)"
+  },
+  "tipografia": {
+    "principal": "Inter",
+    "enfasis": "Playfair Display",
+    "tamano_titulo": 72,
+    "tamano_subtitulo": 52
+  },
+  "subtitulos": {
+    "componente_catalogo": "caption-editorial-emphasis",
+    "palabras_por_bloque": 4,
+    "posicion": "superior",
+    "mayusculas": false,
+    "resaltado": "cursiva_dorada"
+  },
+  "transiciones": {
+    "componente_catalogo": "whip-pan-cut",
+    "anotacion_catalogo": "badge-pop",
+    "cierre_catalogo": "cta-close",
+    "duracion_seg": 0.30
+  },
+  "audio": {
+    "voz_default": "es-PE-AlexNeural",
+    "velocidad_default": "+13%",
+    "lufs_objetivo": -14.0,
+    "ducking_ratio": 7.0,
+    "ducking_threshold": 0.025
+  }
+}
