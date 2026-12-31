@@ -1,0 +1,41 @@
+{
+  "nombre": "storytelling",
+  "descripcion": "Estilo narrativo de alto ritmo y retención inspirado en @pingucuriosso y @daybi.go.",
+  "resolucion": { "width": 1080, "height": 1920, "fps": 30 },
+  "colores": {
+    "fondo": "#0b0d17",
+    "fondo_secundario": "#171c2e",
+    "superficie": "rgba(9, 12, 22, 0.80)",
+    "texto": "#ffffff",
+    "texto_secundario": "#e2e8f0",
+    "acento": "#60a5fa",
+    "acento_secundario": "#f97316",
+    "borde": "rgba(96, 165, 250, 0.65)"
+  },
+  "tipografia": {
+    "principal": "Montserrat",
+    "enfasis": "Montserrat",
+    "tamano_titulo": 80,
+    "tamano_subtitulo": 56
+  },
+  "subtitulos": {
+    "componente_catalogo": "caption-kinetic-slam",
+    "palabras_por_bloque": 3,
+    "posicion": "centro_inferior",
+    "mayusculas": false,
+    "resaltado": "caja_seleccion"
+  },
+  "transiciones": {
+    "componente_catalogo": "zoom-through-transition",
+    "anotacion_catalogo": "vignette",
+    "cierre_catalogo": "cta-close",
+    "duracion_seg": 0.25
+  },
+  "audio": {
+    "voz_default": "es-PE-CamilaNeural",
+    "velocidad_default": "+12%",
+    "lufs_objetivo": -14.0,
+    "ducking_ratio": 6.5,
+    "ducking_threshold": 0.03
+  }
+}
