@@ -13,23 +13,31 @@ Combina 4 herramientas locales:
 ## Uso rápido (1 solo comando)
 
 ### Modo `camara` (video tuyo en `videos-en-bruto/`)
+Incluye automáticamente la **música licenciada del estilo** con ducking bajo tu voz y **efectos suaves** en transiciones y títulos:
 ```powershell
 uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo
 ```
 
-Con música de fondo y ducking automático bajo tu voz:
+Para desactivar la música, los efectos o ambos:
 ```powershell
-uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --musica assets/audio/bgm_reel_ia_trucos_alex.wav
+# Solo voz + efectos suaves (sin música)
+uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --sin-musica
+
+# Voz + música del estilo (sin efectos en transiciones/títulos)
+uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --sin-efectos
+
+# Solo voz limpia a -14 LUFS (sin música ni efectos)
+uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 --estilo educativo --sin-musica --sin-efectos
 ```
 
 ### Modo `voz` (guion en `.txt` o texto directo con Edge TTS)
 ```powershell
-uv run scripts/pipeline.py --modo voz --entrada mi_guion.txt --estilo noticia --musica auto
+uv run scripts/pipeline.py --modo voz --entrada mi_guion.txt --estilo noticia
 ```
 
 O pasando el texto directamente:
 ```powershell
-uv run scripts/pipeline.py --modo voz --entrada "Tres trucos rápidos para editar tus reels en minutos." --nombre trucos_reels --estilo storytelling --musica auto
+uv run scripts/pipeline.py --modo voz --entrada "Tres trucos rápidos para editar tus reels en minutos." --nombre trucos_reels --estilo storytelling
 ```
 
 ---
@@ -46,7 +54,7 @@ El flujo se divide en **7 pasos independientes**, guardando todos los archivos i
 | 4 | `guion` | Genera `guion.json` editable con cortes, `ritmo_camara` (zoom alternado sutil en cortes de modo `camara`), `escenas` (imágenes y capturas en modo `voz`), subtítulos por palabra, destacados, títulos y transiciones. | `guion.json` |
 | 5 | `componer` | Genera una composición autocontenida de HyperFrames (`index.html`, `styles.css`, `timeline.js`, `components/`, `media/`) reutilizando los componentes instalados del catálogo oficial. | `05_composicion/` |
 | 6 | `render` | Ejecuta `hyperframes check` (lint, contraste WCAG, layout, craft, audio) y renderiza `1080×1920 @ 30fps`. | `05_composicion/render_raw.mp4` |
-| 7 | `audio` | Mezcla voz + música con **ducking automático** (`sidechaincompress`), normaliza en 2 pasadas a **`-14 LUFS`** (`TP=-1.5 dBTP`) y exporta a `exportados/<nombre>.mp4` **sin sobrescribir nunca** archivos existentes (`_2.mp4`, `_3.mp4`...). | `06_audio/` y `exportados/<nombre>.mp4` |
+| 7 | `audio` | Aplica la **música licenciada del estilo** con EQ de bolsillo vocal y **ducking automático** (`sidechaincompress`) bajo la voz, suma **efectos suaves** (`assets/sfx/`) en transiciones y títulos activos, normaliza en 2 pasadas a **`-14 LUFS`** (`TP=-1.5 dBTP`) y exporta a `exportados/<nombre>.mp4` **sin sobrescribir nunca** archivos existentes (`_2.mp4`, `_3.mp4`...). | `06_audio/` y `exportados/<nombre>.mp4` |
 
 ---
 
@@ -84,11 +92,13 @@ uv run scripts/pipeline.py --modo camara --entrada videos-en-bruto/mi_video.mp4 
 
 Cada archivo JSON en `estilos/` define resolución, paleta, tipografía, componente de subtítulos, transiciones, voz por defecto y parámetros de ducking/LUFS:
 
-| Estilo | Archivo | Subtítulos (catálogo) | Títulos / Transiciones (catálogo) | Voz por defecto |
-|---|---|---|---|---|
-| `educativo` | `estilos/educativo.json` | `caption-pill-karaoke` | `vox-annotate`, `blur-in`, `cta-close`, `vignette` | `es-PE-AlexNeural` (`+10%`) |
-| `noticia` | `estilos/noticia.json` | `caption-editorial-emphasis` | `badge-pop`, `blur-in`, `whip-pan-cut`, `cta-close`, `vignette` | `es-PE-AlexNeural` (`+13%`) |
-| `storytelling` | `estilos/storytelling.json` | `caption-kinetic-slam` | `badge-pop`, `blur-in`, `zoom-through-transition`, `cta-close`, `vignette` | `es-PE-CamilaNeural` (`+12%`) |
+| Estilo | Archivo | Música incluida (`CC BY 4.0`) | Subtítulos (catálogo) | Títulos / Transiciones (catálogo) | Voz por defecto |
+|---|---|---|---|---|---|
+| `educativo` | `estilos/educativo.json` | `assets/musica/educativo.mp3` (*Inspired*) | `caption-pill-karaoke` | `vox-annotate`, `blur-in`, `cta-close`, `vignette` | `es-PE-AlexNeural` (`+10%`) |
+| `noticia` | `estilos/noticia.json` | `assets/musica/noticia.mp3` (*Tech Live*) | `caption-editorial-emphasis` | `badge-pop`, `blur-in`, `whip-pan-cut`, `cta-close`, `vignette` | `es-PE-AlexNeural` (`+13%`) |
+| `storytelling` | `estilos/storytelling.json` | `assets/musica/storytelling.mp3` (*Beauty Flow*) | `caption-kinetic-slam` | `badge-pop`, `blur-in`, `zoom-through-transition`, `cta-close`, `vignette` | `es-PE-CamilaNeural` (`+12%`) |
+
+> **Licencias y atribución:** Todas las pistas musicales (`CC BY 4.0`, Kevin MacLeod) y los efectos suaves (`CC0 1.0`, Kenney) permiten uso comercial y publicación en redes sociales. Consulta fuentes, enlaces y textos de atribución listos para copiar en [`assets/LICENCIAS.md`](assets/LICENCIAS.md).
 
 Para crear un estilo nuevo, copia cualquiera de los 3 archivos en `estilos/mi_estilo.json`, edita sus colores/fuentes y úsalo con `--estilo mi_estilo`.
 
@@ -113,8 +123,10 @@ Para crear un estilo nuevo, copia cualquiera de los 3 archivos en `estilos/mi_es
 | `--imagenes` / `--encuadre-escenas` | `captura` | Carpeta o lista de imágenes/capturas para `escenas` en modo `voz` (también autodetecta `proyectos/<nombre>/capturas/` o `imagenes/`). Encuadre: `captura` (ventana) o `llenar` (pantalla completa). |
 | `--calidad` / `--workers` | `looks` / auto | Calidad de render HyperFrames (`draft`, `looks`, `delivery`, `standard`, `high`) y número de workers. |
 | `--omitir-check` | `false` | Salta `hyperframes check` antes del render para iterar más rápido. |
-| `--musica` / `--sin-musica` | `None` | Ruta `.mp3`/`.wav`, `auto` (cama ambiental generada) o `--sin-musica` para solo voz. |
-| `--volumen-musica` / `--lufs` | `0.28` / `-14.0` | Ganancia previa al ducking y loudness objetivo en LUFS. |
+| `--musica` / `--sin-musica` | *(música del estilo)* | Por defecto usa `assets/musica/<estilo>.mp3`. También acepta una ruta `.mp3`/`.wav`, `'estilo'`/`'auto'`, `'sintetica'` o `--sin-musica` para desactivar la música. |
+| `--volumen-musica` / `--lufs` | *(del estilo)* / `-14.0` | Ganancia previa al ducking (default `0.22–0.25`) y loudness objetivo en LUFS. |
+| `--sin-efectos` / `--sin-sfx` | `false` | Desactiva los efectos de sonido suaves en transiciones y títulos. |
+| `--volumen-efectos` / `--volumen-sfx` | *(del estilo)* | Ganancia base de los efectos de sonido suaves (default `0.24`). |
 
 ---
 
@@ -123,6 +135,7 @@ Para crear un estilo nuevo, copia cualquiera de los 3 archivos en `estilos/mi_es
 - `videos-en-bruto/` — Tus grabaciones originales (**el pipeline nunca las modifica ni borra**).
 - `exportados/` — Reels finales exportados (**nunca sobrescribe archivos existentes**).
 - `proyectos/<nombre>/` — Carpeta aislada por reel con todos sus intermedios y `guion.json` (ignorada en Git).
+- `assets/musica/` y `assets/sfx/` — Librería curada de música por estilo y efectos suaves con licencias documentadas en `assets/LICENCIAS.md`.
 - `estilos/` — Perfiles visuales y de audio (`educativo.json`, `noticia.json`, `storytelling.json`).
 - `glosario.json` — Términos técnicos, `initial_prompt` y reemplazos para subtítulos en español (se puede complementar con `proyectos/<nombre>/glosario.json`).
 - `tests/` — Pruebas automatizadas (`uv run python -m unittest discover -s tests -v`).

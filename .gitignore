@@ -7,8 +7,12 @@ __pycache__/
 # Estado interno de HyperFrames
 .hyperframes/
 
-# Material multimedia y salidas generadas (no versionado)
-assets/
+# Material multimedia y salidas generadas (no versionado),
+# salvo la librería licenciada de música por estilo y SFX suaves + su registro de licencias.
+assets/*
+!assets/LICENCIAS.md
+!assets/musica/
+!assets/sfx/
 exportados/
 proyectos/
 videos-en-bruto/

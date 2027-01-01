@@ -35,7 +35,21 @@
     "voz_default": "es-PE-AlexNeural",
     "velocidad_default": "+10%",
     "lufs_objetivo": -14.0,
-    "ducking_ratio": 6.0,
-    "ducking_threshold": 0.03
+    "musica_default": "assets/musica/educativo.mp3",
+    "volumen_musica_default": 0.24,
+    "ducking_ratio": 8.0,
+    "ducking_threshold": 0.018,
+    "ducking_attack_ms": 15.0,
+    "ducking_release_ms": 300.0,
+    "efectos_default": true,
+    "volumen_efectos_default": 0.24,
+    "sfx_mapa": {
+      "titulo": "assets/sfx/titulo_pop.wav",
+      "transicion_default": "assets/sfx/transicion_suave.wav",
+      "blur-in": "assets/sfx/transicion_suave.wav",
+      "whip-pan-cut": "assets/sfx/transicion_whip.wav",
+      "zoom-through-transition": "assets/sfx/transicion_zoom.wav",
+      "cierre": "assets/sfx/cierre_cta.wav"
+    }
   }
 }

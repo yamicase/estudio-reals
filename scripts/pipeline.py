@@ -18,7 +18,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from audio_mix import run_audio_export_step
+from audio_mix import MUSIC_KEYWORDS, run_audio_export_step
 from componer import build_composition_html, run_hyperframes_render
 from cortes import run_cuts_step
 from guion import build_guion_json
@@ -310,11 +310,13 @@ def paso_audio(
     proyecto: ProyectoPaths,
     musica: str | None = None,
     sin_musica: bool = False,
-    volumen_musica: float = 0.28,
+    volumen_musica: float | None = None,
+    sin_efectos: bool = False,
+    volumen_efectos: float | None = None,
     lufs: float | None = None,
     carpeta_salida: Path | None = None,
 ) -> dict:
-    """Paso 7: Aplica ducking de música bajo la voz, normaliza a -14 LUFS y exporta sin sobrescribir."""
+    """Paso 7: Aplica música por estilo con ducking vocal, SFX suaves en transiciones/títulos, normaliza a -14 LUFS y exporta sin sobrescribir."""
     render_mp4 = proyecto.dir_composicion / "render_raw.mp4"
     if not render_mp4.exists():
         raise FileNotFoundError(
@@ -335,10 +337,11 @@ def paso_audio(
 
     musica_resuelta = None
     if musica is not None:
-        if musica.strip().lower() == "auto":
-            musica_resuelta = "auto"
+        token = musica.strip()
+        if token.lower() in MUSIC_KEYWORDS:
+            musica_resuelta = token.lower()
         else:
-            musica_resuelta = str(resolve_input_path(musica))
+            musica_resuelta = str(resolve_input_path(token))
 
     return run_audio_export_step(
         nombre_proyecto=proyecto.nombre,
@@ -352,6 +355,9 @@ def paso_audio(
         bgm_volume=volumen_musica,
         lufs_objetivo=lufs,
         export_dir=carpeta_salida,
+        guion_path=proyecto.guion_json if proyecto.guion_json.exists() else None,
+        sin_efectos=sin_efectos,
+        sfx_volume=volumen_efectos,
     )
 
 
@@ -441,10 +447,30 @@ def main() -> None:
     parser.add_argument(
         "--musica",
         default=None,
-        help="Ruta de música de fondo (.mp3/.wav) o 'auto' para cama ambiental con ducking automático bajo la voz.",
+        help="Ruta de música de fondo (.mp3/.wav), 'estilo'/'auto' (usa la música licenciada del estilo por defecto) o 'sintetica'.",
     )
-    parser.add_argument("--sin-musica", action="store_true", help="Ignorar música de fondo aunque esté definida en guion.json.")
-    parser.add_argument("--volumen-musica", type=float, default=0.28, help="Ganancia base de la música antes del ducking (default: 0.28).")
+    parser.add_argument("--sin-musica", action="store_true", help="Desactiva por completo la música de fondo.")
+    parser.add_argument(
+        "--volumen-musica",
+        type=float,
+        default=None,
+        help="Ganancia base de la música antes del ducking (por defecto la del estilo, ej. 0.22–0.25).",
+    )
+    parser.add_argument(
+        "--sin-efectos",
+        "--sin-sfx",
+        dest="sin_efectos",
+        action="store_true",
+        help="Desactiva los efectos de sonido suaves en transiciones y títulos.",
+    )
+    parser.add_argument(
+        "--volumen-efectos",
+        "--volumen-sfx",
+        dest="volumen_efectos",
+        type=float,
+        default=None,
+        help="Ganancia base de los efectos suaves (por defecto la del estilo, ej. 0.24).",
+    )
     parser.add_argument("--lufs", type=float, default=None, help="Objetivo integrado de volumen en LUFS (default del estilo: -14.0).")
     parser.add_argument("--carpeta-salida", type=Path, default=None, help="Carpeta alternativa de exportación (default: exportados/).")
 
@@ -503,7 +529,7 @@ def main() -> None:
                 omitir_check=args.omitir_check,
             )
         elif step == "audio":
-            print(f"[7/7 audio] Mezcla con ducking + normalización a {args.lufs or estilo['audio']['lufs_objetivo']} LUFS + export sin sobrescribir")
+            print(f"[7/7 audio] Música por estilo + ducking vocal + SFX suaves + normalización a {args.lufs or estilo['audio']['lufs_objetivo']} LUFS")
             res = paso_audio(
                 args.modo,
                 estilo,
@@ -511,6 +537,8 @@ def main() -> None:
                 musica=args.musica,
                 sin_musica=args.sin_musica,
                 volumen_musica=args.volumen_musica,
+                sin_efectos=args.sin_efectos,
+                volumen_efectos=args.volumen_efectos,
                 lufs=args.lufs,
                 carpeta_salida=args.carpeta_salida,
             )
