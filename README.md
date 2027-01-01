@@ -54,7 +54,7 @@ El flujo se divide en **7 pasos independientes**, guardando todos los archivos i
 | 4 | `guion` | Genera `guion.json` editable con cortes, `ritmo_camara` (zoom alternado sutil en cortes de modo `camara`), `escenas` (imágenes y capturas en modo `voz`), subtítulos por palabra, destacados, títulos y transiciones. | `guion.json` |
 | 5 | `componer` | Genera una composición autocontenida de HyperFrames (`index.html`, `styles.css`, `timeline.js`, `components/`, `media/`) reutilizando los componentes instalados del catálogo oficial. | `05_composicion/` |
 | 6 | `render` | Ejecuta `hyperframes check` (lint, contraste WCAG, layout, craft, audio) y renderiza `1080×1920 @ 30fps`. | `05_composicion/render_raw.mp4` |
-| 7 | `audio` | Aplica la **música licenciada del estilo** con EQ de bolsillo vocal y **ducking automático** (`sidechaincompress`) bajo la voz, suma **efectos suaves** (`assets/sfx/`) en transiciones y títulos activos, normaliza en 2 pasadas a **`-14 LUFS`** (`TP=-1.5 dBTP`) y exporta a `exportados/<nombre>.mp4` **sin sobrescribir nunca** archivos existentes (`_2.mp4`, `_3.mp4`...). | `06_audio/` y `exportados/<nombre>.mp4` |
+| 7 | `audio` | Aplica la **música licenciada del estilo** con EQ de bolsillo vocal y **ducking automático** (`sidechaincompress`) bajo la voz, suma **efectos suaves** (`assets/sfx/`) en transiciones y títulos activos, normaliza en 2 pasadas a **`-14 LUFS`** (`TP=-1.5 dBTP`), exporta a `exportados/<nombre>.mp4` **sin sobrescribir nunca** archivos existentes (`_2.mp4`, `_3.mp4`...) y, cuando lleva música, genera junto al video `exportados/<nombre>.txt` con el crédito listo para pegar en la descripción. | `06_audio/`, `exportados/<nombre>.mp4` y `exportados/<nombre>.txt` |
 
 ---
 

@@ -30,6 +30,91 @@ DEFAULT_SFX_MAP: dict[str, str] = {
     "cierre": "assets/sfx/cierre_cta.wav",
 }
 
+MUSIC_CREDITS_CATALOG: dict[str, dict[str, str]] = {
+    "educativo.mp3": {
+        "titulo": "Inspired",
+        "autor": "Kevin MacLeod (incompetech.com)",
+        "isrc": "USUAN1600022",
+        "licencia": "Creative Commons: By Attribution 4.0 License",
+        "licencia_url": "https://creativecommons.org/licenses/by/4.0/",
+        "texto": (
+            'Música: "Inspired" — Kevin MacLeod (incompetech.com)\n'
+            "Licencia Creative Commons: By Attribution 4.0 License\n"
+            "https://creativecommons.org/licenses/by/4.0/\n"
+        ),
+    },
+    "noticia.mp3": {
+        "titulo": "Tech Live",
+        "autor": "Kevin MacLeod (incompetech.com)",
+        "isrc": "USUAN1700051",
+        "licencia": "Creative Commons: By Attribution 4.0 License",
+        "licencia_url": "https://creativecommons.org/licenses/by/4.0/",
+        "texto": (
+            'Música: "Tech Live" — Kevin MacLeod (incompetech.com)\n'
+            "Licencia Creative Commons: By Attribution 4.0 License\n"
+            "https://creativecommons.org/licenses/by/4.0/\n"
+        ),
+    },
+    "storytelling.mp3": {
+        "titulo": "Beauty Flow",
+        "autor": "Kevin MacLeod (incompetech.com)",
+        "isrc": "USUAN1900019",
+        "licencia": "Creative Commons: By Attribution 4.0 License",
+        "licencia_url": "https://creativecommons.org/licenses/by/4.0/",
+        "texto": (
+            'Música: "Beauty Flow" — Kevin MacLeod (incompetech.com)\n'
+            "Licencia Creative Commons: By Attribution 4.0 License\n"
+            "https://creativecommons.org/licenses/by/4.0/\n"
+        ),
+    },
+}
+
+
+def format_music_credit_text(
+    bgm_path: Path,
+    musica_origen: str,
+    estilo: dict | None = None,
+) -> str:
+    """Devuelve el texto de atribución listo para pegar en la descripción del video."""
+    if musica_origen == "auto_sintetica":
+        return (
+            "Música: Cama ambiental sintética generada localmente por Estudio Reals\n"
+            "Sin atribución externa requerida.\n"
+        )
+
+    catalog_entry = MUSIC_CREDITS_CATALOG.get(bgm_path.name.lower())
+    if catalog_entry is not None:
+        return catalog_entry["texto"]
+
+    audio_cfg = (estilo or {}).get("audio", {})
+    estilo_credito = audio_cfg.get("musica_credito")
+    if isinstance(estilo_credito, str) and estilo_credito.strip():
+        return estilo_credito.strip() + "\n"
+
+    return (
+        f'Música: "{bgm_path.stem}" ({bgm_path.name})\n'
+        "Nota: pista personalizada; verifica y agrega el autor y la licencia de su fuente original.\n"
+    )
+
+
+def write_music_credit_txt(
+    export_video_path: Path,
+    bgm_path: Path | None,
+    musica_origen: str,
+    estilo: dict | None = None,
+) -> Path | None:
+    """Genera un archivo .txt junto al video exportado con el crédito de la pista musical usada."""
+    if bgm_path is None:
+        return None
+    credit_path = export_video_path.with_suffix(".txt")
+    credit_text = format_music_credit_text(
+        bgm_path=bgm_path,
+        musica_origen=musica_origen,
+        estilo=estilo,
+    )
+    credit_path.write_text(credit_text, encoding="utf-8")
+    return credit_path
+
 
 def _resolve_asset_path(raw: str | Path) -> Path:
     p = Path(raw)
@@ -685,11 +770,19 @@ def run_audio_export_step(
         ]
     )
 
+    credito_path = write_music_credit_txt(
+        export_video_path=export_path,
+        bgm_path=bgm_path,
+        musica_origen=musica_origen,
+        estilo=estilo,
+    )
+
     final_loudness = measure_loudness(export_path, target_i=target_i, target_tp=-1.5, target_lra=11.0)
     final_probe = probe_info(export_path)
 
     report = {
         "exportado": str(export_path),
+        "credito_txt": str(credito_path) if credito_path is not None else None,
         "duracion": round(final_probe["duration"], 3),
         "size_bytes": final_probe["size_bytes"],
         "video": final_probe["video"],

@@ -19,6 +19,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from audio_mix import (
     build_sfx_events,
+    format_music_credit_text,
     mix_with_ducking,
     resolve_style_music,
     run_audio_export_step,
@@ -331,8 +332,16 @@ class TestAudioMejora3(unittest.TestCase):
             self.assertGreaterEqual(rep_full["lufs_final_medido"], -15.8)
             self.assertLessEqual(rep_full["lufs_final_medido"], -12.5)
             self.assertLessEqual(rep_full["true_peak_final_dbtp"], -0.5)
+            # Crédito .txt junto al video cuando lleva música
+            credito_full = Path(rep_full["credito_txt"])
+            self.assertEqual(credito_full, Path(rep_full["exportado"]).with_suffix(".txt"))
+            self.assertTrue(credito_full.is_file())
+            credito_text = credito_full.read_text(encoding="utf-8")
+            self.assertIn("Tech Live", credito_text)
+            self.assertIn("Kevin MacLeod", credito_text)
+            self.assertIn("https://creativecommons.org/licenses/by/4.0/", credito_text)
 
-            # 2) --sin-musica (voz + SFX, sin música)
+            # 2) --sin-musica (voz + SFX, sin música -> NO genera .txt de crédito)
             rep_no_music = run_audio_export_step(
                 nombre_proyecto="clip_test",
                 render_video=video,
@@ -347,8 +356,10 @@ class TestAudioMejora3(unittest.TestCase):
             self.assertIsNone(rep_no_music["mezcla"]["musica_usada"])
             self.assertEqual(rep_no_music["mezcla"]["efectos_aplicados"], 2)
             self.assertTrue(rep_no_music["exportado"].endswith("clip_test_2.mp4"))
+            self.assertIsNone(rep_no_music["credito_txt"])
+            self.assertFalse(Path(rep_no_music["exportado"]).with_suffix(".txt").exists())
 
-            # 3) --sin-efectos (voz + música con ducking, sin SFX)
+            # 3) --sin-efectos (voz + música con ducking, sin SFX -> SÍ genera clip_test_3.txt)
             rep_no_sfx = run_audio_export_step(
                 nombre_proyecto="clip_test",
                 render_video=video,
@@ -363,8 +374,10 @@ class TestAudioMejora3(unittest.TestCase):
             self.assertTrue(rep_no_sfx["mezcla"]["efectos_desactivados"])
             self.assertEqual(rep_no_sfx["mezcla"]["efectos_aplicados"], 0)
             self.assertTrue(rep_no_sfx["exportado"].endswith("clip_test_3.mp4"))
+            self.assertTrue(rep_no_sfx["credito_txt"].endswith("clip_test_3.txt"))
+            self.assertTrue(Path(rep_no_sfx["credito_txt"]).is_file())
 
-            # 4) --sin-musica --sin-efectos (solo voz limpia)
+            # 4) --sin-musica --sin-efectos (solo voz limpia -> NO genera .txt)
             rep_voice_only = run_audio_export_step(
                 nombre_proyecto="clip_test",
                 render_video=video,
@@ -379,6 +392,16 @@ class TestAudioMejora3(unittest.TestCase):
             self.assertFalse(rep_voice_only["mezcla"]["ducking_aplicado"])
             self.assertEqual(rep_voice_only["mezcla"]["efectos_aplicados"], 0)
             self.assertTrue(rep_voice_only["exportado"].endswith("clip_test_4.mp4"))
+            self.assertIsNone(rep_voice_only["credito_txt"])
+
+    def test_format_music_credit_text_por_estilo_y_personalizada(self) -> None:
+        self.assertIn("Inspired", format_music_credit_text(Path("assets/musica/educativo.mp3"), "estilo"))
+        self.assertIn("Tech Live", format_music_credit_text(Path("assets/musica/noticia.mp3"), "estilo"))
+        self.assertIn("Beauty Flow", format_music_credit_text(Path("assets/musica/storytelling.mp3"), "estilo"))
+        custom = format_music_credit_text(Path("mi_pista_propia.mp3"), "manual")
+        self.assertIn("mi_pista_propia", custom)
+        synth = format_music_credit_text(Path("bgm_auto.wav"), "auto_sintetica")
+        self.assertIn("Estudio Reals", synth)
 
 
 if __name__ == "__main__":
