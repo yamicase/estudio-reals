@@ -24,6 +24,7 @@ from cortes import run_cuts_step
 from guion import build_guion_json
 from media import extract_audio, probe_info, to_vertical
 from proyecto import ProyectoPaths, ROOT_DIR, load_style, slugify_name
+from subtitulos_align import load_glossary
 from transcribe import MIN_PIPELINE_MODELS, transcribe_file
 from tts import synthesize
 
@@ -64,6 +65,8 @@ def paso_voz(
         rate_elegido = velocidad or estilo["audio"]["velocidad_default"]
         audio_mp3 = proyecto.dir_voz / "voz.mp3"
         audio_wav = proyecto.dir_voz / "audio_16k.wav"
+        guion_original_txt = proyecto.dir_voz / "guion_original.txt"
+        guion_original_txt.write_text(texto, encoding="utf-8")
 
         tts_info = asyncio.run(
             synthesize(
@@ -80,6 +83,7 @@ def paso_voz(
         return {
             "modo": "voz",
             "origen": origen,
+            "guion_original_txt": str(guion_original_txt),
             "voice": voz_elegida,
             "rate": rate_elegido,
             "audio_principal": str(audio_mp3),
@@ -118,11 +122,20 @@ def paso_voz(
 
 
 def paso_transcribir(
+    modo: str,
+    entrada: str,
     proyecto: ProyectoPaths,
     estado: dict,
     modelo_whisper: str,
+    glosario_path: Path | None = None,
+    sin_glosario: bool = False,
+    initial_prompt: str | None = None,
 ) -> dict:
-    """Paso 2: Transcribe en español con faster-whisper (mínimo small, task='transcribe', tiempos por palabra)."""
+    """Paso 2: Transcribe en español con faster-whisper (mínimo small, task='transcribe', tiempos por palabra).
+
+    - En modo voz: alinea el texto exacto del guion original sobre los tiempos de Whisper.
+    - En modo camara: carga glosario.json (global/proyecto/CLI) y aplica initial_prompt + reemplazos.
+    """
     info_voz = estado.get("pasos_completados", {}).get("voz")
     if info_voz and Path(info_voz["audio_whisper_wav"]).exists():
         audio_wav = Path(info_voz["audio_whisper_wav"])
@@ -133,6 +146,31 @@ def paso_transcribir(
                 f"No existe {audio_wav}. Ejecuta primero el paso 'voz'."
             )
 
+    align_script_text: str | None = None
+    glossary: dict | None = None
+
+    if modo == "voz":
+        guion_orig_file = proyecto.dir_voz / "guion_original.txt"
+        if info_voz and info_voz.get("guion_original_txt") and Path(info_voz["guion_original_txt"]).is_file():
+            align_script_text = Path(info_voz["guion_original_txt"]).read_text(encoding="utf-8").strip()
+        elif guion_orig_file.is_file():
+            align_script_text = guion_orig_file.read_text(encoding="utf-8").strip()
+        else:
+            entrada_path = resolve_input_path(entrada)
+            if entrada_path.is_file():
+                align_script_text = entrada_path.read_text(encoding="utf-8").strip()
+            elif entrada.strip():
+                align_script_text = entrada.strip()
+        if not sin_glosario:
+            extra = resolve_input_path(str(glosario_path)) if glosario_path else None
+            glossary = load_glossary(project_dir=proyecto.base, extra_glossary=extra)
+    else:
+        if not sin_glosario:
+            extra = resolve_input_path(str(glosario_path)) if glosario_path else None
+            if extra is not None and not extra.is_file():
+                raise FileNotFoundError(f"No se encontró el archivo de glosario: {glosario_path}")
+            glossary = load_glossary(project_dir=proyecto.base, extra_glossary=extra)
+
     return transcribe_file(
         input_path=audio_wav,
         output_dir=proyecto.dir_transcripcion,
@@ -140,6 +178,9 @@ def paso_transcribir(
         language="es",
         output_stem="transcripcion",
         enforce_min_small=True,
+        initial_prompt=initial_prompt,
+        glossary=glossary,
+        align_script_text=align_script_text,
     )
 
 
@@ -336,6 +377,22 @@ def main() -> None:
         choices=sorted(MIN_PIPELINE_MODELS),
         help="Modelo Whisper en español (mínimo small; default: small).",
     )
+    parser.add_argument(
+        "--glosario",
+        type=Path,
+        default=None,
+        help="Ruta adicional de glosario.json (se combina con glosario.json raíz y del proyecto).",
+    )
+    parser.add_argument(
+        "--sin-glosario",
+        action="store_true",
+        help="Desactiva la carga de glosario.json y su initial_prompt automático.",
+    )
+    parser.add_argument(
+        "--initial-prompt",
+        default=None,
+        help="Prompt inicial de contexto para mejorar términos técnicos en Whisper.",
+    )
     parser.add_argument("--paso", choices=PASOS_ORDEN, default=None, help="Ejecutar únicamente este paso.")
     parser.add_argument("--desde", choices=PASOS_ORDEN, default=None, help="Iniciar desde este paso.")
     parser.add_argument("--hasta", choices=PASOS_ORDEN, default=None, help="Detener tras completar este paso.")
@@ -375,8 +432,17 @@ def main() -> None:
             print(f"[1/7 voz] Modo={args.modo} · Proyecto={proyecto.nombre}")
             res = paso_voz(args.modo, args.entrada, estilo, proyecto, args.voz, args.velocidad)
         elif step == "transcribir":
-            print(f"[2/7 transcribir] Whisper ({args.modelo_whisper}, es, task=transcribe)")
-            res = paso_transcribir(proyecto, estado, args.modelo_whisper)
+            print(f"[2/7 transcribir] Whisper ({args.modelo_whisper}, es, task=transcribe, modo={args.modo})")
+            res = paso_transcribir(
+                args.modo,
+                args.entrada,
+                proyecto,
+                estado,
+                args.modelo_whisper,
+                glosario_path=args.glosario,
+                sin_glosario=args.sin_glosario,
+                initial_prompt=args.initial_prompt,
+            )
         elif step == "cortar":
             print(f"[3/7 cortar] Silencios > {args.max_silencio}s y muletillas (margen={args.margen_corte}s)")
             res = paso_cortar(args.modo, estilo, proyecto, estado, args.max_silencio, args.margen_corte)

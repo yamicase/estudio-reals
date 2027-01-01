@@ -41,7 +41,7 @@ El flujo se divide en **7 pasos independientes**, guardando todos los archivos i
 | # | Paso | Qué hace | Salida en `proyectos/<nombre>/` |
 |---|---|---|---|
 | 1 | `voz` | **Modo `voz`:** genera narración con Edge TTS y extrae WAV 16 kHz.<br>**Modo `camara`:** crea una copia de trabajo `1080×1920 @ 30fps` (sin tocar tu video original) y extrae WAV 16 kHz. | `01_voz/` |
-| 2 | `transcribir` | Transcribe con `faster-whisper` en español (`small` mínimo, `task="transcribe"`), generando `.json`, `.srt` y `.txt` con tiempos por palabra. | `02_transcripcion/` |
+| 2 | `transcribir` | Transcribe con `faster-whisper` en español (`small` mínimo, `task="transcribe"`), generando `.json`, `.srt` y `.txt` con tiempos por palabra. En modo `voz` alinea el **texto exacto del guion original** sobre los tiempos de Whisper; en modo `camara` aplica `glosario.json` e `initial_prompt`. | `02_transcripcion/` |
 | 3 | `cortar` | **Solo modo `camara`:** elimina silencios mayores a `0.6 s` y muletillas en español con margen seguro (`0.10 s`), corta video+audio con micro-fades (`10 ms`) y recalcula todos los tiempos. | `03_cortes/` |
 | 4 | `guion` | Genera `guion.json` editable con cortes, subtítulos por palabra, destacados, títulos y transiciones. | `guion.json` |
 | 5 | `componer` | Genera una composición autocontenida de HyperFrames (`index.html`, `styles.css`, `timeline.js`, `components/`, `media/`) reutilizando los componentes instalados del catálogo oficial. | `05_composicion/` |
@@ -104,6 +104,8 @@ Para crear un estilo nuevo, copia cualquiera de los 3 archivos en `estilos/mi_es
 | `--nombre` | *(del archivo)* | Nombre de la carpeta en `proyectos/<nombre>/` y del archivo en `exportados/`. |
 | `--voz` / `--velocidad` | *(del estilo)* | Voz Edge TTS y velocidad (ej. `es-PE-CamilaNeural`, `+12%`) en modo `voz`. |
 | `--modelo-whisper` | `small` | Modelo Whisper en español: `small`, `medium`, `large-v2`, `large-v3`, `turbo`. |
+| `--glosario` / `--sin-glosario` | `glosario.json` | Glosario adicional de términos técnicos y reemplazos (se combina con `glosario.json` raíz y `proyectos/<nombre>/glosario.json`). |
+| `--initial-prompt` | `None` | Contexto adicional para `initial_prompt` de Whisper (modo `camara` y `voz`). |
 | `--max-silencio` / `--margen-corte` | `0.6` / `0.10` | Umbral de silencio y margen de seguridad en segundos (modo `camara`). |
 | `--paso` / `--desde` / `--hasta` | todos | Ejecuta un solo paso o un rango de pasos (`voz`, `transcribir`, `cortar`, `guion`, `componer`, `render`, `audio`). |
 | `--forzar-guion` | `false` | Sobrescribe `guion.json` aunque `editado_manualmente` sea `true`. |
@@ -120,6 +122,8 @@ Para crear un estilo nuevo, copia cualquiera de los 3 archivos en `estilos/mi_es
 - `exportados/` — Reels finales exportados (**nunca sobrescribe archivos existentes**).
 - `proyectos/<nombre>/` — Carpeta aislada por reel con todos sus intermedios y `guion.json` (ignorada en Git).
 - `estilos/` — Perfiles visuales y de audio (`educativo.json`, `noticia.json`, `storytelling.json`).
+- `glosario.json` — Términos técnicos, `initial_prompt` y reemplazos para subtítulos en español (se puede complementar con `proyectos/<nombre>/glosario.json`).
+- `tests/` — Pruebas automatizadas (`uv run python -m unittest discover -s tests -v`).
 - `compositions/components/` — Componentes instalados del catálogo oficial de HyperFrames (`hyperframes.json` y `hyperframes.lock.json`).
 - `scripts/` — Módulos del motor (`pipeline.py`, `proyecto.py`, `tts.py`, `transcribe.py`, `cortes.py`, `guion.py`, `componer.py`, `audio_mix.py`, `media.py`, `ffmpeg_utils.py`).
 - `referencias y estilos/` — Videos de referencia para estilos visuales.
