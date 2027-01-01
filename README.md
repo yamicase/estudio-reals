@@ -43,7 +43,7 @@ El flujo se divide en **7 pasos independientes**, guardando todos los archivos i
 | 1 | `voz` | **Modo `voz`:** genera narración con Edge TTS y extrae WAV 16 kHz.<br>**Modo `camara`:** crea una copia de trabajo `1080×1920 @ 30fps` (sin tocar tu video original) y extrae WAV 16 kHz. | `01_voz/` |
 | 2 | `transcribir` | Transcribe con `faster-whisper` en español (`small` mínimo, `task="transcribe"`), generando `.json`, `.srt` y `.txt` con tiempos por palabra. En modo `voz` alinea el **texto exacto del guion original** sobre los tiempos de Whisper; en modo `camara` aplica `glosario.json` e `initial_prompt`. | `02_transcripcion/` |
 | 3 | `cortar` | **Solo modo `camara`:** elimina silencios mayores a `0.6 s` y muletillas en español con margen seguro (`0.10 s`), corta video+audio con micro-fades (`10 ms`) y recalcula todos los tiempos. | `03_cortes/` |
-| 4 | `guion` | Genera `guion.json` editable con cortes, subtítulos por palabra, destacados, títulos y transiciones. | `guion.json` |
+| 4 | `guion` | Genera `guion.json` editable con cortes, `ritmo_camara` (zoom alternado sutil en cortes de modo `camara`), `escenas` (imágenes y capturas en modo `voz`), subtítulos por palabra, destacados, títulos y transiciones. | `guion.json` |
 | 5 | `componer` | Genera una composición autocontenida de HyperFrames (`index.html`, `styles.css`, `timeline.js`, `components/`, `media/`) reutilizando los componentes instalados del catálogo oficial. | `05_composicion/` |
 | 6 | `render` | Ejecuta `hyperframes check` (lint, contraste WCAG, layout, craft, audio) y renderiza `1080×1920 @ 30fps`. | `05_composicion/render_raw.mp4` |
 | 7 | `audio` | Mezcla voz + música con **ducking automático** (`sidechaincompress`), normaliza en 2 pasadas a **`-14 LUFS`** (`TP=-1.5 dBTP`) y exporta a `exportados/<nombre>.mp4` **sin sobrescribir nunca** archivos existentes (`_2.mp4`, `_3.mp4`...). | `06_audio/` y `exportados/<nombre>.mp4` |
@@ -109,6 +109,8 @@ Para crear un estilo nuevo, copia cualquiera de los 3 archivos en `estilos/mi_es
 | `--max-silencio` / `--margen-corte` | `0.6` / `0.10` | Umbral de silencio y margen de seguridad en segundos (modo `camara`). |
 | `--paso` / `--desde` / `--hasta` | todos | Ejecuta un solo paso o un rango de pasos (`voz`, `transcribir`, `cortar`, `guion`, `componer`, `render`, `audio`). |
 | `--forzar-guion` | `false` | Sobrescribe `guion.json` aunque `editado_manualmente` sea `true`. |
+| `--zoom-cortes` / `--sin-zoom-cortes` | `1.08` | Escala del zoom alternado sutil (`1.00× ↔ 1.08×`) en los cortes de modo `camara` (o desactivarlo). |
+| `--imagenes` / `--encuadre-escenas` | `captura` | Carpeta o lista de imágenes/capturas para `escenas` en modo `voz` (también autodetecta `proyectos/<nombre>/capturas/` o `imagenes/`). Encuadre: `captura` (ventana) o `llenar` (pantalla completa). |
 | `--calidad` / `--workers` | `looks` / auto | Calidad de render HyperFrames (`draft`, `looks`, `delivery`, `standard`, `high`) y número de workers. |
 | `--omitir-check` | `false` | Salta `hyperframes check` antes del render para iterar más rápido. |
 | `--musica` / `--sin-musica` | `None` | Ruta `.mp3`/`.wav`, `auto` (cama ambiental generada) o `--sin-musica` para solo voz. |

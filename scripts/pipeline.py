@@ -224,8 +224,12 @@ def paso_guion(
     proyecto: ProyectoPaths,
     estado: dict,
     forzar_guion: bool = False,
+    zoom_cortes_activo: bool = True,
+    zoom_cortes_escala: float = 1.08,
+    imagenes_escenas: list[str] | None = None,
+    modo_encuadre_escenas: str = "captura",
 ) -> dict:
-    """Paso 4: Genera proyectos/<nombre>/guion.json editable (cortes, subtítulos, títulos y transiciones)."""
+    """Paso 4: Genera proyectos/<nombre>/guion.json editable (cortes, ritmo_camara, escenas, subtítulos, títulos y transiciones)."""
     tr_cortada = proyecto.dir_cortes / "transcripcion_cortada.json"
     tr_orig = proyecto.dir_transcripcion / "transcripcion.json"
     tr_json = tr_cortada if tr_cortada.exists() else tr_orig
@@ -252,6 +256,10 @@ def paso_guion(
         audio_voz=audio_voz,
         guion_out=proyecto.guion_json,
         forzar=forzar_guion,
+        zoom_cortes_activo=zoom_cortes_activo,
+        zoom_cortes_escala=zoom_cortes_escala,
+        imagenes_escenas=imagenes_escenas,
+        modo_encuadre_escenas=modo_encuadre_escenas,
     )
 
 
@@ -400,6 +408,29 @@ def main() -> None:
     parser.add_argument("--margen-corte", type=float, default=0.10, help="Margen de seguridad por corte en segundos (default: 0.10s).")
     parser.add_argument("--forzar-guion", action="store_true", help="Sobrescribir guion.json aunque editado_manualmente sea true.")
     parser.add_argument(
+        "--zoom-cortes",
+        type=float,
+        default=1.08,
+        help="Escala del zoom alternado sutil en los cortes de modo camara (default: 1.08; rango 1.0-1.25).",
+    )
+    parser.add_argument(
+        "--sin-zoom-cortes",
+        action="store_true",
+        help="Desactiva el zoom alternado en cortes de modo camara.",
+    )
+    parser.add_argument(
+        "--imagenes",
+        action="append",
+        default=None,
+        help="Carpeta o rutas de imágenes/capturas para escenas en modo voz (repetible o separadas por coma).",
+    )
+    parser.add_argument(
+        "--encuadre-escenas",
+        default="captura",
+        choices=("captura", "llenar"),
+        help="Encuadre por defecto de escenas en modo voz: 'captura' (ventana) o 'llenar' (pantalla completa).",
+    )
+    parser.add_argument(
         "--calidad",
         default="looks",
         choices=("draft", "looks", "delivery", "standard", "high"),
@@ -448,7 +479,17 @@ def main() -> None:
             res = paso_cortar(args.modo, estilo, proyecto, estado, args.max_silencio, args.margen_corte)
         elif step == "guion":
             print(f"[4/7 guion] Generando {proyecto.guion_json.name} (estilo={estilo['nombre']})")
-            res = paso_guion(args.modo, estilo, proyecto, estado, forzar_guion=args.forzar_guion)
+            res = paso_guion(
+                args.modo,
+                estilo,
+                proyecto,
+                estado,
+                forzar_guion=args.forzar_guion,
+                zoom_cortes_activo=not args.sin_zoom_cortes,
+                zoom_cortes_escala=args.zoom_cortes,
+                imagenes_escenas=args.imagenes,
+                modo_encuadre_escenas=args.encuadre_escenas,
+            )
         elif step == "componer":
             print(f"[5/7 componer] Composición HyperFrames 1080x1920 @ {estilo['resolucion']['fps']}fps (estilo={estilo['nombre']})")
             res = paso_componer(estilo, proyecto)

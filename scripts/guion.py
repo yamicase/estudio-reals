@@ -6,6 +6,12 @@ import json
 import re
 from pathlib import Path
 
+from ritmo_visual import (
+    build_camera_zoom_plan,
+    build_voice_scenes,
+    discover_scene_images,
+)
+
 STOPWORDS_ES = frozenset(
     {
         "de", "la", "que", "el", "en", "y", "a", "los", "del", "se", "las", "por", "un",
@@ -193,6 +199,10 @@ def build_guion_json(
     audio_voz: Path,
     guion_out: Path,
     forzar: bool = False,
+    zoom_cortes_activo: bool = True,
+    zoom_cortes_escala: float = 1.08,
+    imagenes_escenas: list[str] | None = None,
+    modo_encuadre_escenas: str = "captura",
 ) -> dict:
     """Genera proyectos/<nombre>/guion.json editable. Respeta ediciones manuales si editado_manualmente=true."""
     if guion_out.exists() and not forzar:
@@ -205,6 +215,8 @@ def build_guion_json(
                 "subtitulos_bloques": len(existing.get("subtitulos", [])),
                 "titulos": len(existing.get("titulos", [])),
                 "transiciones": len(existing.get("transiciones", [])),
+                "escenas": len(existing.get("escenas", [])),
+                "ritmo_camara_activo": bool(existing.get("ritmo_camara", {}).get("activo", False)),
             }
 
     tr = json.loads(transcripcion_json.read_text(encoding="utf-8"))
@@ -218,11 +230,26 @@ def build_guion_json(
     subtitulos = _group_subtitles(words, palabras_por_bloque=ppb)
     titulos = _build_titles(segments, duration, estilo)
     transiciones = _build_transitions(cortes_data, segments, estilo)
+    ritmo_camara = build_camera_zoom_plan(
+        cortes_data=cortes_data if modo == "camara" else None,
+        duration=duration,
+        enabled=(modo == "camara" and zoom_cortes_activo),
+        escala_zoom=zoom_cortes_escala,
+    )
+    escenas: list[dict] = []
+    if modo == "voz":
+        imgs = discover_scene_images(project_dir=guion_out.parent, explicit_images=imagenes_escenas)
+        escenas = build_voice_scenes(
+            images=imgs,
+            segments=segments,
+            duration=duration,
+            modo_encuadre_default=modo_encuadre_escenas,
+        )
 
     payload = {
-        "version": "1.0",
+        "version": "1.1",
         "editado_manualmente": False,
-        "notas": "Puedes corregir textos, tiempos, destacados, títulos o transiciones y luego correr --desde componer.",
+        "notas": "Puedes corregir textos, tiempos, destacados, títulos, escenas (imágenes/capturas), ritmo_camara o transiciones y correr --desde componer.",
         "proyecto": nombre_proyecto,
         "modo": modo,
         "estilo": estilo["nombre"],
@@ -239,6 +266,8 @@ def build_guion_json(
             "segmentos": cortes_data.get("segmentos", []),
             "muletillas_eliminadas": cortes_data.get("muletillas_eliminadas", []),
         },
+        "ritmo_camara": ritmo_camara,
+        "escenas": escenas,
         "titulos": titulos,
         "transiciones": transiciones,
         "subtitulos": subtitulos,
@@ -254,4 +283,6 @@ def build_guion_json(
         "subtitulos_bloques": len(subtitulos),
         "titulos": len(titulos),
         "transiciones": len(transiciones),
+        "escenas": len(escenas),
+        "ritmo_camara_activo": bool(ritmo_camara.get("activo", False)),
     }

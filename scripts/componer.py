@@ -20,6 +20,7 @@ from pathlib import Path
 from ffmpeg_utils import build_env_with_ffmpeg
 from media import probe_info
 from proyecto import ROOT_DIR
+from ritmo_visual import normalize_scenes_for_composition
 
 COMPONENTS_DIR = ROOT_DIR / "compositions" / "components"
 
@@ -226,7 +227,76 @@ def _caption_position_css(posicion: str) -> str:
     return "top: auto; bottom: 600px;"
 
 
-def _build_voice_stage_html(estilo: dict, guion: dict) -> str:
+def _build_voice_scenes_markup(
+    escenas: list[dict],
+    output_dir: Path,
+) -> tuple[str, list[dict]]:
+    """Prepara las imágenes en 05_composicion/media/escenas/ y genera el HTML de escenas para modo voz."""
+    if not escenas:
+        return "", []
+
+    parts: list[str] = []
+    js_meta: list[dict] = []
+
+    for esc in escenas:
+        idx = esc["index"]
+        img_src: Path = esc["imagen_path"]
+        safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", img_src.stem).strip("_") or f"img_{idx}"
+        staged_name = f"escena_{idx + 1:02d}_{safe_stem}{img_src.suffix.lower()}"
+        staged_path = output_dir / "media" / "escenas" / staged_name
+        _stage_file(img_src, staged_path)
+        rel_src = html.escape(f"./media/escenas/{staged_name}", quote=True)
+
+        etiqueta = html.escape(esc["etiqueta"])
+        pie = html.escape(esc["pie"])
+        mode = esc["modo_encuadre"]
+
+        if mode == "llenar":
+            badge_html = f'<div class="voz-scene-float-tag">{etiqueta}</div>' if etiqueta else ""
+            parts.append(
+                f"""        <div id="voz-scene-{idx}" class="voz-scene voz-scene-llenar">
+          <img id="voz-scene-img-{idx}" class="voz-scene-full-img" src="{rel_src}" alt="{pie or etiqueta or 'Escena'}" />
+          {badge_html}
+        </div>"""
+            )
+        else:
+            tag_html = f'<span class="voz-cap-tag">{etiqueta}</span>' if etiqueta else ""
+            pie_html = f'<div class="voz-cap-footer">{pie}</div>' if pie else ""
+            parts.append(
+                f"""        <div id="voz-scene-{idx}" class="voz-scene voz-scene-captura">
+          <div class="voz-cap-window">
+            <div class="voz-cap-chrome">
+              <div class="voz-cap-dots"><span></span><span></span><span></span></div>
+              {tag_html}
+            </div>
+            <div class="voz-cap-viewport">
+              <img id="voz-scene-img-{idx}" class="voz-cap-img" src="{rel_src}" alt="{pie or etiqueta or 'Captura'}" />
+            </div>
+            {pie_html}
+          </div>
+        </div>"""
+            )
+
+        js_meta.append(
+            {
+                "index": idx,
+                "id": esc["id"],
+                "start": esc["start"],
+                "end": esc["end"],
+                "modo_encuadre": mode,
+                "animacion": esc["animacion"],
+            }
+        )
+
+    wrapper = (
+        '      <div class="voz-scenes-layer" id="voz-scenes-layer">\n'
+        + "\n".join(parts)
+        + "\n      </div>"
+    )
+    return wrapper, js_meta
+
+
+def _build_voice_stage_html(estilo: dict, guion: dict, scenes_html: str = "") -> str:
     nombre = estilo["nombre"]
     proyecto_titulo = html.escape(guion.get("proyecto", "Reel").replace("_", " ").upper())
 
@@ -247,6 +317,7 @@ def _build_voice_stage_html(estilo: dict, guion: dict) -> str:
           </div>
           <div class="editorial-meta" data-layout-ignore>{proyecto_titulo} • 1080×1920</div>
         </div>
+{scenes_html}
       </div>"""
 
     if nombre == "storytelling":
@@ -262,6 +333,7 @@ def _build_voice_stage_html(estilo: dict, guion: dict) -> str:
           </div>
           <div class="editorial-meta" data-layout-ignore>{proyecto_titulo}</div>
         </div>
+{scenes_html}
       </div>"""
 
     return f"""      <div class="voz-bg voz-bg-educativo">
@@ -276,6 +348,7 @@ def _build_voice_stage_html(estilo: dict, guion: dict) -> str:
           </div>
           <div class="editorial-meta" data-layout-ignore>{proyecto_titulo} • GUÍA VISUAL</div>
         </div>
+{scenes_html}
       </div>"""
 
 
@@ -285,6 +358,8 @@ def _build_styles_css(
     estilo: dict,
     caption_pos_css: str,
     voz_card_top_px: int,
+    scene_captura_top_px: int,
+    scene_captura_height_px: int,
     vignette_css: str,
     blur_in_css: str,
     badge_pop_css: str,
@@ -357,6 +432,8 @@ html, body {{
   height: 100%;
   object-fit: cover;
   background: #000000;
+  transform-origin: 50% 35%;
+  will-change: transform;
 }}
 
 .voz-bg {{
@@ -471,6 +548,121 @@ html, body {{
   font-size: 22px;
   letter-spacing: 0.12em;
   color: var(--muted);
+}}
+
+/* Escenas visuales con imágenes y capturas (modo voz — Mejora 2) */
+.voz-scenes-layer {{
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}}
+.voz-scene {{
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+}}
+.voz-scene-llenar {{
+  overflow: hidden;
+}}
+.voz-scene-full-img {{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}}
+.voz-scene-float-tag {{
+  position: absolute;
+  top: 520px;
+  left: 72px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  color: var(--brand);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}}
+.voz-scene-captura {{
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: {scene_captura_top_px}px;
+  padding-left: 64px;
+  padding-right: 64px;
+}}
+.voz-cap-window {{
+  width: 100%;
+  height: {scene_captura_height_px}px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: rgba(9, 15, 28, 0.96);
+  border: 2px solid var(--border);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58);
+  display: flex;
+  flex-direction: column;
+}}
+.voz-cap-chrome {{
+  height: 48px;
+  padding: 0 22px;
+  background: rgba(15, 23, 42, 0.96);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}}
+.voz-cap-dots {{
+  display: flex;
+  gap: 10px;
+}}
+.voz-cap-dots span {{
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}}
+.voz-cap-dots span:nth-child(1) {{ background: #f87171; }}
+.voz-cap-dots span:nth-child(2) {{ background: #fbbf24; }}
+.voz-cap-dots span:nth-child(3) {{ background: #34d399; }}
+.voz-cap-tag {{
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}}
+.voz-cap-viewport {{
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #060b16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}}
+.voz-cap-img {{
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}}
+.voz-cap-footer {{
+  padding: 14px 24px;
+  background: rgba(15, 23, 42, 0.95);
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--fg);
+  text-align: center;
+  flex-shrink: 0;
 }}
 
 .scrim-top {{
@@ -775,6 +967,79 @@ def _build_timeline_js(config: dict) -> str:
     if (document.getElementById("story-ring")) {{
       tl.to("#story-ring", {{ rotation: 45, scale: 1.06, duration: CFG.duration, ease: "sine.inOut" }}, 0);
     }}
+
+    // 2b) Escenas con imágenes y capturas definidas en guion.escenas (Mejora 2)
+    var vozEscenas = CFG.escenas || [];
+    var centerCard = document.getElementById("voz-center-card");
+    if (vozEscenas.length > 0) {{
+      vozEscenas.forEach(function (esc, idx) {{
+        var scEl = document.getElementById("voz-scene-" + esc.index);
+        var imgEl = document.getElementById("voz-scene-img-" + esc.index);
+        if (!scEl) return;
+        var s0 = Math.max(0, Number(esc.start) || 0);
+        var s1 = Math.min(CFG.duration, Number(esc.end) || CFG.duration);
+        var dur = Math.max(0.25, s1 - s0);
+        var fadeIn = Math.min(0.35, dur * 0.25);
+        var isLastAtEnd = idx === vozEscenas.length - 1 && s1 >= CFG.duration - 0.08;
+
+        tl.set(scEl, {{ autoAlpha: 0 }}, 0);
+        if (s0 <= 0.02) {{
+          tl.set(scEl, {{ autoAlpha: 1 }}, 0);
+        }} else {{
+          tl.fromTo(
+            scEl,
+            {{ autoAlpha: 0, y: esc.modo_encuadre === "captura" ? 26 : 0 }},
+            {{ autoAlpha: 1, y: 0, duration: fadeIn, ease: "power2.out" }},
+            s0
+          );
+        }}
+
+        if (imgEl) {{
+          var anim = esc.animacion || "ken_burns_in";
+          if (anim === "ken_burns_in") {{
+            tl.fromTo(imgEl, {{ scale: 1.0 }}, {{ scale: 1.065, duration: dur, ease: "none" }}, s0);
+          }} else if (anim === "ken_burns_out") {{
+            tl.fromTo(imgEl, {{ scale: 1.065 }}, {{ scale: 1.0, duration: dur, ease: "none" }}, s0);
+          }} else if (anim === "pan_lr") {{
+            tl.fromTo(imgEl, {{ scale: 1.07, x: -20 }}, {{ scale: 1.07, x: 20, duration: dur, ease: "none" }}, s0);
+          }} else {{
+            tl.set(imgEl, {{ scale: 1.0, x: 0 }}, s0);
+          }}
+        }}
+
+        if (centerCard) {{
+          tl.set(centerCard, {{ autoAlpha: 0 }}, s0);
+        }}
+
+        if (!isLastAtEnd) {{
+          var fadeOut = Math.min(0.28, dur * 0.2);
+          tl.to(scEl, {{ autoAlpha: 0, duration: fadeOut, ease: "power2.in" }}, Math.max(s0 + 0.1, s1 - fadeOut));
+          tl.set(scEl, {{ autoAlpha: 0 }}, s1);
+          var nextEsc = vozEscenas[idx + 1];
+          if (centerCard && (!nextEsc || Number(nextEsc.start) > s1 + 0.08)) {{
+            tl.set(centerCard, {{ autoAlpha: 1 }}, s1);
+          }}
+        }}
+      }});
+    }}
+  }}
+
+  // 2c) Zoom alternado sutil en los cortes de modo camara (jump-cut punch-in — Mejora 2)
+  if (CFG.modo === "camara" && CFG.ritmoCamara && CFG.ritmoCamara.activo) {{
+    var bgVid = document.getElementById("bg-video");
+    if (bgVid) {{
+      bgVid.style.transformOrigin = "50% " + (CFG.ritmoCamara.origen_y || "35%");
+      var suav = Math.max(0, Number(CFG.ritmoCamara.suavizado_seg) || 0);
+      (CFG.ritmoCamara.segmentos || []).forEach(function (seg, idx) {{
+        var sc = Number(seg.scale) || 1;
+        var at = Math.max(0, Number(seg.start) || 0);
+        if (idx === 0 || suav <= 0) {{
+          tl.set(bgVid, {{ scale: sc }}, at);
+        }} else {{
+          tl.to(bgVid, {{ scale: sc, duration: suav, ease: "power2.out" }}, at);
+        }}
+      }});
+    }}
   }}
 
   // 3) Títulos inline basados en badge-pop + blur-in del catálogo (y ocultación limpia antes de cta-close)
@@ -970,6 +1235,16 @@ def build_composition_html(
     titulos = guion.get("titulos", [])
     transiciones = guion.get("transiciones", [])
     subtitulos = guion.get("subtitulos", [])
+    ritmo_camara = guion.get("ritmo_camara") or {}
+    escenas_norm = (
+        normalize_scenes_for_composition(
+            guion.get("escenas"),
+            duration=duration,
+            guion_dir=guion_path.parent,
+        )
+        if modo == "voz"
+        else []
+    )
 
     required_components = ["vignette", "blur-in", "badge-pop", caption_comp, trans_comp]
     for t in titulos:
@@ -999,7 +1274,8 @@ def build_composition_html(
             f'playsinline preload="auto"></video>'
         )
     else:
-        stage_media_html = _build_voice_stage_html(estilo, guion)
+        scenes_html, escenas_js = _build_voice_scenes_markup(escenas_norm, output_dir)
+        stage_media_html = _build_voice_stage_html(estilo, guion, scenes_html=scenes_html)
         if audio_voz_raw:
             audio_path = Path(audio_voz_raw)
             if not audio_path.exists():
@@ -1011,10 +1287,15 @@ def build_composition_html(
                 f'data-start="0" data-duration="{duration:.3f}" data-volume="1"></audio>'
             )
 
+    if modo == "camara":
+        escenas_js = []
+
     titles_html, inline_titles = _build_titles_markup(titulos, estilo, output_dir, duration)
     caption_posicion = sub_cfg.get("posicion", "inferior")
     caption_pos_css = _caption_position_css(caption_posicion)
     voz_card_top_px = 900 if caption_posicion == "superior" else 590
+    scene_captura_top_px = 810 if caption_posicion == "superior" else 545
+    scene_captura_height_px = 640 if caption_posicion == "superior" else 555
     comp_id = f"reel-{re.sub(r'[^a-zA-Z0-9_-]+', '-', guion.get('proyecto', 'principal'))}"
 
     styles_css_path.write_text(
@@ -1024,6 +1305,8 @@ def build_composition_html(
             estilo=estilo,
             caption_pos_css=caption_pos_css,
             voz_card_top_px=voz_card_top_px,
+            scene_captura_top_px=scene_captura_top_px,
+            scene_captura_height_px=scene_captura_height_px,
             vignette_css=vignette_css,
             blur_in_css=blur_in_css,
             badge_pop_css=badge_pop_css,
@@ -1047,6 +1330,8 @@ def build_composition_html(
                 "subtitulos": subtitulos,
                 "transiciones": transiciones,
                 "inlineTitles": inline_titles,
+                "ritmoCamara": ritmo_camara,
+                "escenas": escenas_js,
             }
         ),
         encoding="utf-8",
@@ -1136,6 +1421,8 @@ def build_composition_html(
         "subtitulos_bloques": len(subtitulos),
         "titulos_activos": sum(1 for t in titulos if t.get("activo", True)),
         "transiciones": len(transiciones),
+        "escenas_activas": len(escenas_js),
+        "ritmo_camara_activo": bool(modo == "camara" and ritmo_camara.get("activo", False)),
     }
     (output_dir / "composicion_meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
