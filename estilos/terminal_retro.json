@@ -1,0 +1,56 @@
+{
+  "nombre": "terminal_retro",
+  "descripcion": "Estilo terminal retro CRT verde fósforo sobre negro para historias tech, código y sistemas clásicos.",
+  "resolucion": { "width": 1080, "height": 1920, "fps": 30 },
+  "colores": {
+    "fondo": "#030805",
+    "fondo_secundario": "#07150d",
+    "superficie": "rgba(2, 10, 5, 0.88)",
+    "texto": "#dcfce7",
+    "texto_secundario": "#86efac",
+    "acento": "#4ade80",
+    "acento_secundario": "#22c55e",
+    "borde": "rgba(74, 222, 128, 0.65)"
+  },
+  "tipografia": {
+    "principal": "JetBrains Mono",
+    "enfasis": "JetBrains Mono",
+    "tamano_titulo": 84,
+    "tamano_subtitulo": 50
+  },
+  "subtitulos": {
+    "componente_catalogo": "caption-kinetic-slam",
+    "palabras_por_bloque": 3,
+    "posicion": "centro_inferior",
+    "mayusculas": false,
+    "resaltado": "caja_seleccion"
+  },
+  "transiciones": {
+    "componente_catalogo": "blur-in",
+    "anotacion_catalogo": "vignette",
+    "cierre_catalogo": "cta-close",
+    "duracion_seg": 0.35
+  },
+  "audio": {
+    "voz_default": "es-PE-AlexNeural",
+    "velocidad_default": "+6%",
+    "lufs_objetivo": -14.0,
+    "musica_default": "assets/musica/noticia.mp3",
+    "volumen_musica_default": 0.22,
+    "ducking_ratio": 8.5,
+    "ducking_threshold": 0.017,
+    "ducking_attack_ms": 14.0,
+    "ducking_release_ms": 280.0,
+    "efectos_default": true,
+    "volumen_efectos_default": 0.15,
+    "sfx_mapa": {
+      "titulo": "assets/sfx/titulo_pop.wav",
+      "transicion_default": "assets/sfx/transicion_suave.wav",
+      "crossfade": "assets/sfx/transicion_suave.wav",
+      "blur-in": "assets/sfx/transicion_suave.wav",
+      "whip-pan-cut": "assets/sfx/transicion_whip.wav",
+      "zoom-through-transition": "assets/sfx/transicion_zoom.wav",
+      "cierre": "assets/sfx/cierre_cta.wav"
+    }
+  }
+}

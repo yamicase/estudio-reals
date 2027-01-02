@@ -228,6 +228,11 @@ def paso_guion(
     zoom_cortes_escala: float = 1.08,
     imagenes_escenas: list[str] | None = None,
     modo_encuadre_escenas: str = "captura",
+    pies_escenas: list[str] | None = None,
+    sin_pie_escenas: bool = False,
+    sin_etiqueta_escenas: bool = False,
+    sin_titulos: bool = False,
+    crossfade_escenas: float = 0.40,
 ) -> dict:
     """Paso 4: Genera proyectos/<nombre>/guion.json editable (cortes, ritmo_camara, escenas, subtítulos, títulos y transiciones)."""
     tr_cortada = proyecto.dir_cortes / "transcripcion_cortada.json"
@@ -260,6 +265,11 @@ def paso_guion(
         zoom_cortes_escala=zoom_cortes_escala,
         imagenes_escenas=imagenes_escenas,
         modo_encuadre_escenas=modo_encuadre_escenas,
+        pies_escenas=pies_escenas,
+        sin_pie_escenas=sin_pie_escenas,
+        sin_etiqueta_escenas=sin_etiqueta_escenas,
+        sin_titulos=sin_titulos,
+        crossfade_escenas=crossfade_escenas,
     )
 
 
@@ -426,15 +436,44 @@ def main() -> None:
     )
     parser.add_argument(
         "--imagenes",
+        "--escenas",
+        dest="imagenes",
         action="append",
         default=None,
-        help="Carpeta o rutas de imágenes/capturas para escenas en modo voz (repetible o separadas por coma).",
+        help="Carpeta o rutas de imágenes y/o clips .mp4 para escenas en modo voz (autodetecta clips/, videos/, imagenes/, capturas/).",
     )
     parser.add_argument(
         "--encuadre-escenas",
         default="captura",
         choices=("captura", "llenar"),
         help="Encuadre por defecto de escenas en modo voz: 'captura' (ventana) o 'llenar' (pantalla completa).",
+    )
+    parser.add_argument(
+        "--pie-escenas",
+        action="append",
+        default=None,
+        help="Pie de imagen manual por escena en modo voz (repetible o separado por '|'; usa '' para dejar una escena sin pie).",
+    )
+    parser.add_argument(
+        "--sin-pie-escenas",
+        action="store_true",
+        help="Deja vacío el pie de imagen en todas las escenas de modo voz.",
+    )
+    parser.add_argument(
+        "--sin-etiqueta-escenas",
+        action="store_true",
+        help="Oculta la etiqueta flotante ('ESCENA 01'...) en las escenas de modo voz.",
+    )
+    parser.add_argument(
+        "--sin-titulos",
+        action="store_true",
+        help="Desactiva las tarjetas de títulos superiores para un acabado limpio a pantalla completa sin marcos.",
+    )
+    parser.add_argument(
+        "--crossfade-escenas",
+        type=float,
+        default=0.40,
+        help="Duración del fundido cruzado entre escenas a pantalla completa en segundos (default: 0.40).",
     )
     parser.add_argument(
         "--calidad",
@@ -515,6 +554,11 @@ def main() -> None:
                 zoom_cortes_escala=args.zoom_cortes,
                 imagenes_escenas=args.imagenes,
                 modo_encuadre_escenas=args.encuadre_escenas,
+                pies_escenas=args.pie_escenas,
+                sin_pie_escenas=args.sin_pie_escenas,
+                sin_etiqueta_escenas=args.sin_etiqueta_escenas,
+                sin_titulos=args.sin_titulos,
+                crossfade_escenas=args.crossfade_escenas,
             )
         elif step == "componer":
             print(f"[5/7 componer] Composición HyperFrames 1080x1920 @ {estilo['resolucion']['fps']}fps (estilo={estilo['nombre']})")

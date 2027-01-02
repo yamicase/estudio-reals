@@ -42,10 +42,11 @@
     "ducking_attack_ms": 18.0,
     "ducking_release_ms": 350.0,
     "efectos_default": true,
-    "volumen_efectos_default": 0.24,
+    "volumen_efectos_default": 0.15,
     "sfx_mapa": {
       "titulo": "assets/sfx/titulo_pop.wav",
-      "transicion_default": "assets/sfx/transicion_zoom.wav",
+      "transicion_default": "assets/sfx/transicion_suave.wav",
+      "crossfade": "assets/sfx/transicion_suave.wav",
       "blur-in": "assets/sfx/transicion_suave.wav",
       "whip-pan-cut": "assets/sfx/transicion_whip.wav",
       "zoom-through-transition": "assets/sfx/transicion_zoom.wav",

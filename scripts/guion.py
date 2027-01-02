@@ -156,7 +156,12 @@ def _build_titles(segments: list[dict], duration: float, estilo: dict) -> list[d
     return titulos
 
 
-def _build_transitions(cortes_data: dict, segments: list[dict], estilo: dict) -> list[dict]:
+def _build_transitions(
+    cortes_data: dict,
+    segments: list[dict],
+    estilo: dict,
+    escenas: list[dict] | None = None,
+) -> list[dict]:
     trans_cfg = estilo.get("transiciones", {})
     comp = trans_cfg.get("componente_catalogo", "blur-in")
     dur = float(trans_cfg.get("duracion_seg", 0.30))
@@ -172,6 +177,21 @@ def _build_transitions(cortes_data: dict, segments: list[dict], estilo: dict) ->
                     "duracion": dur,
                     "tipo": comp,
                     "origen": "corte_camara",
+                }
+            )
+    elif escenas and len(escenas) > 1:
+        all_llenar = all(e.get("modo_encuadre") == "llenar" for e in escenas)
+        for idx, esc in enumerate(escenas[1:], start=1):
+            xfade = float(esc.get("crossfade_seg", 0.40))
+            tr_tipo = "crossfade" if (all_llenar and xfade > 0.0) else comp
+            tr_dur = xfade if tr_tipo == "crossfade" else dur
+            transiciones.append(
+                {
+                    "id": f"trans_{idx}",
+                    "at": round(float(esc["start"]), 3),
+                    "duracion": round(tr_dur, 3),
+                    "tipo": tr_tipo,
+                    "origen": "cambio_escena",
                 }
             )
     elif len(segments) > 1:
@@ -203,6 +223,11 @@ def build_guion_json(
     zoom_cortes_escala: float = 1.08,
     imagenes_escenas: list[str] | None = None,
     modo_encuadre_escenas: str = "captura",
+    pies_escenas: list[str] | None = None,
+    sin_pie_escenas: bool = False,
+    sin_etiqueta_escenas: bool = False,
+    sin_titulos: bool = False,
+    crossfade_escenas: float = 0.40,
 ) -> dict:
     """Genera proyectos/<nombre>/guion.json editable. Respeta ediciones manuales si editado_manualmente=true."""
     if guion_out.exists() and not forzar:
@@ -229,7 +254,9 @@ def build_guion_json(
 
     subtitulos = _group_subtitles(words, palabras_por_bloque=ppb)
     titulos = _build_titles(segments, duration, estilo)
-    transiciones = _build_transitions(cortes_data, segments, estilo)
+    if sin_titulos:
+        for t in titulos:
+            t["activo"] = False
     ritmo_camara = build_camera_zoom_plan(
         cortes_data=cortes_data if modo == "camara" else None,
         duration=duration,
@@ -239,12 +266,21 @@ def build_guion_json(
     escenas: list[dict] = []
     if modo == "voz":
         imgs = discover_scene_images(project_dir=guion_out.parent, explicit_images=imagenes_escenas)
+        script_txt_path = guion_out.parent / "01_voz" / "guion_original.txt"
+        script_text = script_txt_path.read_text(encoding="utf-8").strip() if script_txt_path.is_file() else None
         escenas = build_voice_scenes(
             images=imgs,
             segments=segments,
             duration=duration,
             modo_encuadre_default=modo_encuadre_escenas,
+            pies_escenas=pies_escenas,
+            sin_pie_escenas=sin_pie_escenas,
+            sin_etiqueta_escenas=sin_etiqueta_escenas,
+            words=words,
+            script_text=script_text,
+            crossfade_seg=crossfade_escenas,
         )
+    transiciones = _build_transitions(cortes_data, segments, estilo, escenas=escenas)
 
     payload = {
         "version": "1.1",

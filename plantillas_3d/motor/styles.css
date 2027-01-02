@@ -1,0 +1,246 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: #02040a;
+  color: #ffffff;
+  font-family: "Montserrat", "Inter", system-ui, sans-serif;
+}
+
+#root {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: #02040a;
+}
+
+#space-canvas {
+  position: absolute;
+  inset: 0;
+  width: 1080px;
+  height: 1920px;
+  display: block;
+  z-index: 1;
+}
+
+.scrim-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 520px;
+  background: linear-gradient(
+    180deg,
+    rgba(2, 4, 10, 0.72) 0%,
+    rgba(2, 4, 10, 0.24) 55%,
+    rgba(2, 4, 10, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 10;
+}
+
+.scrim-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 460px;
+  background: linear-gradient(
+    0deg,
+    rgba(2, 4, 10, 0.84) 0%,
+    rgba(2, 4, 10, 0.34) 55%,
+    rgba(2, 4, 10, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Gancho del primer segundo: frase principal grande y limpia sin recuadro (despejada sobre el planeta) */
+.hook-headline-zone {
+  position: absolute;
+  top: 145px;
+  left: 68px;
+  right: 68px;
+  z-index: 32;
+  pointer-events: none;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.hook-kicker {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-family: "Inter", sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--hook-accent, #fbbf24);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.92);
+}
+
+.hook-headline-text {
+  font-family: "Montserrat", sans-serif;
+  font-size: 76px;
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  text-wrap: balance;
+  text-shadow:
+    0 6px 26px rgba(0, 0, 0, 0.92),
+    0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.hook-headline-text .hook-accent {
+  color: var(--hook-accent, #fbbf24);
+}
+
+/* Subtítulos bajados al tercio inferior para nunca tapar el planeta ni la superficie */
+.caption-safe-zone {
+  position: absolute;
+  left: 68px;
+  right: 68px;
+  bottom: 220px;
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.caption-block {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.cap-slam-box {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 10px;
+  max-width: 100%;
+  padding: 18px 32px;
+  border-radius: 22px;
+  background: rgba(6, 9, 18, 0.78);
+  border: 1.5px solid var(--cap-border, rgba(96, 165, 250, 0.44));
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
+  text-align: center;
+}
+
+.cap-slam-word {
+  display: inline-block;
+  font-family: "Montserrat", sans-serif;
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: 0.015em;
+  line-height: 1.12;
+  color: #ffffff;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.78);
+}
+
+.cap-slam-word.is-featured {
+  padding: 4px 15px;
+  border-radius: 10px;
+  background: var(--cap-accent, #60a5fa);
+  color: #070b16;
+  text-shadow: none;
+}
+
+.vignette-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(0, 0, 0, 0) 50%,
+    rgba(0, 0, 0, 0.52) 100%
+  );
+}
+
+body.modo-portada .caption-safe-zone {
+  display: none !important;
+}
+
+body.modo-portada .hook-headline-zone {
+  top: 155px;
+}
+
+body.modo-portada .hook-headline-text {
+  font-size: 84px;
+}
+
+/* Tema visual: Terminal Retro (verde fósforo sobre negro CRT) */
+body.tema-terminal-retro,
+body.tema-terminal-retro #root {
+  background: #030805;
+  color: #dcfce7;
+  font-family: "JetBrains Mono", "Consolas", monospace;
+}
+
+body.tema-terminal-retro .scrim-top {
+  height: 220px;
+  background: linear-gradient(180deg, rgba(2, 8, 4, 0.52) 0%, rgba(2, 8, 4, 0) 100%);
+}
+
+body.tema-terminal-retro .scrim-bottom {
+  height: 410px;
+  background: linear-gradient(0deg, rgba(2, 8, 4, 0.90) 0%, rgba(2, 8, 4, 0.42) 55%, rgba(2, 8, 4, 0) 100%);
+}
+
+body.tema-terminal-retro .caption-safe-zone {
+  bottom: 205px;
+}
+
+body.tema-terminal-retro .cap-slam-box {
+  padding: 16px 28px;
+  border-radius: 12px;
+  background: rgba(2, 11, 5, 0.90);
+  border: 1.5px solid rgba(74, 222, 128, 0.68);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.72),
+    0 0 24px rgba(34, 197, 94, 0.22);
+}
+
+body.tema-terminal-retro .cap-slam-word {
+  font-family: "JetBrains Mono", "Consolas", monospace;
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #dcfce7;
+  text-shadow: 0 0 12px rgba(34, 197, 94, 0.35);
+}
+
+body.tema-terminal-retro .cap-slam-word.is-featured {
+  padding: 3px 13px;
+  border-radius: 6px;
+  background: #4ade80;
+  color: #020a05;
+  text-shadow: none;
+}
+
+body.tema-terminal-retro .vignette-overlay {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(0, 0, 0, 0) 56%,
+    rgba(1, 5, 2, 0.50) 100%
+  );
+}

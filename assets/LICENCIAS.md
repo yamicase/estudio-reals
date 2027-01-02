@@ -46,3 +46,29 @@ Todos los efectos provienen del paquete **Interface Sounds (1.0)** creado por **
 | `assets/sfx/transicion_whip.wav` | Transición `whip-pan-cut` (estilo `noticia`) | `close_003.wav` | Kenney (`www.kenney.nl`) | **CC0 1.0** | Sí (sin atribución obligatoria) |
 | `assets/sfx/transicion_zoom.wav` | Transición `zoom-through-transition` (estilo `storytelling`) | `open_004.wav` | Kenney (`www.kenney.nl`) | **CC0 1.0** | Sí (sin atribución obligatoria) |
 | `assets/sfx/cierre_cta.wav` | Tarjeta de cierre (`cta-close`, si está activa) | `confirmation_001.wav` | Kenney (`www.kenney.nl`) | **CC0 1.0** | Sí (sin atribución obligatoria) |
+
+---
+
+## 3. Texturas 3D planetarias (`assets/texturas/`)
+
+Las texturas planetarias provienen de **Solar System Scope** (creadas por INOVE a partir de datos e imágenes de la NASA) bajo licencia **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
+
+- **Licencia oficial:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- **Catálogo oficial:** [solarsystemscope.com/textures](https://www.solarsystemscope.com/textures/)
+- **Permisos confirmados:** Uso comercial, monetización, distribución en redes sociales y adaptación (proyección 3D, sombreado e iluminación en Three.js) manteniendo la atribución a Solar System Scope.
+
+| Archivo en el proyecto | Uso en escenas 3D | Mapa original (2K equirectangular) | Autor / Fuente | Enlace directo | Licencia | Uso comercial y redes |
+|---|---|---|---|---|---|---|
+| `assets/texturas/venus_atmosfera.jpg` | Capa atmosférica de Venus 3D (Escenas 1 y 2) | `2k_venus_atmosphere.jpg` | Solar System Scope (datos NASA) | [Descargar](https://www.solarsystemscope.com/textures/download/2k_venus_atmosphere.jpg) | **CC BY 4.0** | Sí (con atribución) |
+| `assets/texturas/venus_superficie.jpg` | Relieve profundo de Venus 3D (Escenas 1 y 2) | `2k_venus_surface.jpg` | Solar System Scope (datos NASA) | [Descargar](https://www.solarsystemscope.com/textures/download/2k_venus_surface.jpg) | **CC BY 4.0** | Sí (con atribución) |
+| `assets/texturas/sol.jpg` | Fotosfera animada del Sol 3D (Escena 2) | `2k_sun.jpg` | Solar System Scope (datos NASA) | [Descargar](https://www.solarsystemscope.com/textures/download/2k_sun.jpg) | **CC BY 4.0** | Sí (con atribución) |
+| `assets/texturas/luna.jpg` | Superficie lunar con cráteres y huella (Escena 4) | `2k_moon.jpg` | Solar System Scope (datos NASA) | [Descargar](https://www.solarsystemscope.com/textures/download/2k_moon.jpg) | **CC BY 4.0** | Sí (con atribución) |
+| `assets/texturas/tierra_dia.jpg` | Superficie de la Tierra 3D en rotación (Escena 4) | `2k_earth_daymap.jpg` | Solar System Scope (datos NASA) | [Descargar](https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg) | **CC BY 4.0** | Sí (con atribución) |
+| `assets/texturas/tierra_nubes.jpg` | Capa de nubes de la Tierra 3D (Escena 4) | `2k_earth_clouds.jpg` | Solar System Scope (datos NASA) | [Descargar](https://www.solarsystemscope.com/textures/download/2k_earth_clouds.jpg) | **CC BY 4.0** | Sí (con atribución) |
+| `assets/texturas/via_lactea.jpg` | Cúpula estelar de la Vía Láctea (Escena 5) | `2k_stars_milky_way.jpg` | Solar System Scope (datos NASA/ESO) | [Descargar](https://www.solarsystemscope.com/textures/download/2k_stars_milky_way.jpg) | **CC BY 4.0** | Sí (con atribución) |
+| `assets/texturas/marte.jpg` | Superficie y esfera 3D de Marte (plantillas `planeta_3d`, `orbita_3d`, `superficie_y_astro_3d`) | `2k_mars.jpg` | Solar System Scope (datos NASA) | [Descargar](https://www.solarsystemscope.com/textures/download/2k_mars.jpg) | **CC BY 4.0** | Sí (con atribución) |
+
+### Texto de atribución listo para copiar en la descripción del video
+
+> Texturas espaciales (Venus, Marte, Sol, Tierra, Luna y Vía Láctea): Solar System Scope (https://www.solarsystemscope.com/textures/), basadas en datos de la NASA. Licencia Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
+

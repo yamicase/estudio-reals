@@ -1,0 +1,233 @@
+{
+  "version": "1.0",
+  "descripcion": "Catálogo de plantillas 3D reutilizables y configurables (Three.js + HyperFrames) para Estudio Reals.",
+  "plantillas": {
+    "planeta_3d": {
+      "modulo": "./escenas/planeta_3d.js",
+      "descripcion": "Esfera planetaria 3D texturizada con rotación configurable, capa de nubes o anillos opcionales, halo atmosférico Fresnel, estrellas 3D e impulso cinematográfico en el primer segundo.",
+      "texturas_requeridas": ["textura"],
+      "texturas_opcionales": ["textura_secundaria"],
+      "defaults": {
+        "textura": "venus_atmosfera.jpg",
+        "textura_secundaria": "venus_superficie.jpg",
+        "mezcla_secundaria": 0.22,
+        "tinte": "#ffffff",
+        "halo_color": "#ffd98a",
+        "halo_noche": "#f28533",
+        "halo_intensidad": 2.25,
+        "nubes_extra": true,
+        "con_anillos": false,
+        "anillos_color": "#e9d5a1",
+        "velocidad_rotacion": -0.26,
+        "inclinacion_z": 7.0,
+        "inclinacion_x": 8.5,
+        "direccion_sol": [0.84, 0.34, 0.42],
+        "nebulosa_color_a": "#0b1329",
+        "nebulosa_color_b": "#3d1e0c",
+        "brillo_solar_color": "#ffb857",
+        "impulso_inicial": true,
+        "semilla_estrellas": 20270101
+      }
+    },
+    "orbita_3d": {
+      "modulo": "./escenas/orbita_3d.js",
+      "descripcion": "Planeta 3D girando y avanzando a lo largo de su órbita alrededor de una estrella/Sol 3D resplandeciente con iluminación solar dinámica en tiempo real.",
+      "texturas_requeridas": ["estrella_textura", "planeta_textura"],
+      "texturas_opcionales": ["planeta_secundaria"],
+      "defaults": {
+        "estrella_textura": "sol.jpg",
+        "estrella_color_interno": "#fff4cc",
+        "estrella_color_externo": "#ff7b1c",
+        "estrella_radio": 1.02,
+        "planeta_textura": "venus_atmosfera.jpg",
+        "planeta_secundaria": "venus_superficie.jpg",
+        "planeta_tinte": "#ffffff",
+        "planeta_halo_color": "#ffd98a",
+        "planeta_halo_noche": "#f28533",
+        "planeta_nubes_extra": true,
+        "planeta_escala": 0.56,
+        "planeta_rotacion": -0.34,
+        "orbita_rx": 2.15,
+        "orbita_rz": 2.05,
+        "orbita_color": "#fcd34d",
+        "angulo_inicio": -0.92,
+        "angulo_barrido": 1.54,
+        "semilla_estrellas": 20270303
+      }
+    },
+    "pulso_cosmico_3d": {
+      "modulo": "./escenas/pulso_cosmico_3d.js",
+      "descripcion": "Fenómeno energético 3D (estrella de neutrones/púlsar, tormenta solar o supernova) con núcleo giratorio, haces que barren opcionales, disco de partículas y ondas pulsantes.",
+      "texturas_requeridas": [],
+      "texturas_opcionales": [],
+      "defaults": {
+        "color_nucleo_oscuro": "#146be0",
+        "color_nucleo_brillante": "#8cebff",
+        "color_corona_interna": "#e0f7ff",
+        "color_corona_externa": "#0ea5e9",
+        "color_haces": "#38bdf8",
+        "color_ondas_a": "#38bdf8",
+        "color_ondas_b": "#a5f3fc",
+        "nebulosa_color_a": "#0a2447",
+        "nebulosa_color_b": "#2e1a42",
+        "mostrar_haces": true,
+        "radio_nucleo": 0.36,
+        "velocidad_giro": 2.55,
+        "inclinacion_magnetica": 30.0,
+        "num_ondas": 4,
+        "semilla_estrellas": 20270404
+      }
+    },
+    "superficie_y_astro_3d": {
+      "modulo": "./escenas/superficie_y_astro_3d.js",
+      "descripcion": "Terreno planetario 3D con cráteres (y huella fija opcional), astro 3D rotando o poniéndose en el cielo, estrellas titilantes y cámara avanzando con profundidad.",
+      "texturas_requeridas": ["suelo_textura", "astro_textura"],
+      "texturas_opcionales": ["astro_nubes"],
+      "defaults": {
+        "suelo_textura": "luna.jpg",
+        "suelo_tinte": "#f2f5ff",
+        "cielo_color": "#010206",
+        "horizonte_brillo_color": "#000000",
+        "horizonte_brillo_fuerza": 0.0,
+        "con_huella": true,
+        "astro_textura": "tierra_dia.jpg",
+        "astro_nubes": "tierra_nubes.jpg",
+        "astro_es_sol": false,
+        "astro_halo_color": "#60a5fa",
+        "astro_halo_noche": "#1d4ed8",
+        "astro_radio": 1.12,
+        "astro_pos_y": 1.45,
+        "astro_velocidad_rotacion": 0.28,
+        "camara_avance": 1.15,
+        "semilla_estrellas": 20270606
+      }
+    },
+    "cielo_silueta_3d": {
+      "modulo": "./escenas/cielo_silueta_3d.js",
+      "descripcion": "Cúpula celeste 3D de la Vía Láctea con estrellas en movimiento lento, estrella fugaz opcional y silueta de montañas y observador completamente quieta.",
+      "texturas_requeridas": ["cielo_textura"],
+      "texturas_opcionales": [],
+      "defaults": {
+        "cielo_textura": "via_lactea.jpg",
+        "color_cielo_fondo": "#02040a",
+        "color_banda_azul": "#1c47ad",
+        "color_banda_dorada": "#ffa342",
+        "color_borde_montana": "rgba(147, 197, 253, 0.20)",
+        "velocidad_cielo": 0.022,
+        "con_estrella_fugaz": true,
+        "mostrar_silueta": true,
+        "semilla_estrellas": 20270808
+      }
+    },
+    "terminal_gancho_flujo": {
+      "modulo": "./escenas/terminal_gancho_flujo.js",
+      "descripcion": "Gancho retro CRT verde sobre negro con cifra gigante en el primer segundo y monedas digitales giratorias fluyendo con profundidad.",
+      "texturas_requeridas": [],
+      "texturas_opcionales": [],
+      "defaults": {
+        "cifra_gigante": "+60 AÑOS",
+        "etiqueta_superior": "SYS://GLOBAL_FINANCE_CORE",
+        "subtitulo_hero": "MOVIENDO EL DINERO DEL MUNDO",
+        "simbolos_flujo": ["$", "€", "¥", "01", "TX"],
+        "color_fosforo": "#22c55e",
+        "color_brillo": "#86efac",
+        "color_fondo": "#030805",
+        "impulso_inicial": true,
+        "semilla": 195901
+      }
+    },
+    "terminal_mainframe_cintas": {
+      "modulo": "./escenas/terminal_mainframe_cintas.js",
+      "descripcion": "Año histórico gigante sobre una computadora mainframe retro con dos carretes de cinta magnética girando, cabezal R/W, LEDs y osciloscopio.",
+      "texturas_requeridas": [],
+      "texturas_opcionales": [],
+      "defaults": {
+        "anio": "1959",
+        "etiqueta_unidad": "MAINFRAME // CODASYL-59",
+        "velocidad_cintas": 1.6,
+        "mostrar_leds": true,
+        "color_fosforo": "#22c55e",
+        "color_brillo": "#86efac",
+        "color_fondo": "#030805"
+      }
+    },
+    "terminal_codigo_vivo": {
+      "modulo": "./escenas/terminal_codigo_vivo.js",
+      "descripcion": "Ventana CRT escribiendo código letra a letra con cursor verde y monitor de cálculo decimal exacto en vivo.",
+      "texturas_requeridas": [],
+      "texturas_opcionales": [],
+      "defaults": {
+        "archivo_header": "NOMINA.CBL — PROCEDURE DIVISION",
+        "lineas_previas": [
+          "000100 IDENTIFICATION DIVISION.",
+          "000200 PROGRAM-ID. CALC-NOMINA.",
+          "000300 PROCEDURE DIVISION."
+        ],
+        "linea_principal": "ADD SALARIO TO TOTAL.",
+        "color_fosforo": "#22c55e",
+        "color_brillo": "#86efac",
+        "color_fondo": "#030805"
+      }
+    },
+    "terminal_homenaje_tipografico": {
+      "modulo": "./escenas/terminal_homenaje_tipografico.js",
+      "descripcion": "Homenaje editorial 100% tipográfico en estética terminal CRT (sin rostros ni retratos) con ruta histórica animada.",
+      "texturas_requeridas": [],
+      "texturas_opcionales": [],
+      "defaults": {
+        "nombre_principal": "GRACE HOPPER",
+        "fechas": "1906 — 1992",
+        "ruta_legado": ["FLOW-MATIC", "CODASYL 1959", "COBOL"],
+        "leyenda": "PIONERA DE LOS COMPILADORES Y DEL CÓDIGO LEGIBLE",
+        "sin_rostro": true,
+        "color_fosforo": "#22c55e",
+        "color_brillo": "#86efac",
+        "color_fondo": "#030805"
+      }
+    },
+    "terminal_red_nodos": {
+      "modulo": "./escenas/terminal_red_nodos.js",
+      "descripcion": "Red animada en terminal retro con núcleo central conectado a 3 sectores críticos y paquetes de datos fluyendo por enlaces bidireccionales.",
+      "texturas_requeridas": [],
+      "texturas_opcionales": [],
+      "defaults": {
+        "nucleo": "COBOL CORE",
+        "nodos": ["BANCOS", "ASEGURADORAS", "GOBIERNOS"],
+        "subetiquetas": ["CAJEROS · PAGOS", "PÓLIZAS · RECLAMOS", "IMPUESTOS · REGISTROS"],
+        "densidad_paquetes": 18,
+        "color_fosforo": "#22c55e",
+        "color_brillo": "#86efac",
+        "color_fondo": "#030805"
+      }
+    },
+    "terminal_torre_legado": {
+      "modulo": "./escenas/terminal_torre_legado.js",
+      "descripcion": "Bloque antiguo firme en la base sosteniendo una torre de capas modernas que tambalea continuamente con física oscilatoria.",
+      "texturas_requeridas": [],
+      "texturas_opcionales": [],
+      "defaults": {
+        "bloque_base": "COBOL · 1959",
+        "capas_torre": ["CORE BATCH", "APIs REST", "NUBE / CLOUD", "PAGOS 24/7", "APPS MÓVILES"],
+        "amplitud_tambaleo": 1.0,
+        "color_fosforo": "#22c55e",
+        "color_brillo": "#86efac",
+        "color_fondo": "#030805"
+      }
+    },
+    "terminal_cierre_cursor": {
+      "modulo": "./escenas/terminal_cierre_cursor.js",
+      "descripcion": "Cierre limpio en terminal retro con pregunta gigante escribiéndose letra a letra y cursor de bloque verde parpadeando.",
+      "texturas_requeridas": [],
+      "texturas_opcionales": [],
+      "defaults": {
+        "prompt": "C:\\LEGACY>",
+        "pregunta": "¿Aprenderías COBOL?",
+        "subtexto": "COMENTA SÍ O NO",
+        "cursor_parpadeo_hz": 2.0,
+        "color_fosforo": "#22c55e",
+        "color_brillo": "#86efac",
+        "color_fondo": "#030805"
+      }
+    }
+  }
+}

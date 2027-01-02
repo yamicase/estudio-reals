@@ -1,0 +1,35 @@
+<!doctype html>
+<html
+  lang="es"
+  data-composition-variables='[{"id":"portada","type":"boolean","label":"Modo portada PNG (oculta subtítulos)","default":false}]'
+>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>__TITLE__</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./motor/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+</head>
+<body>
+  <div
+    id="root"
+    data-composition-id="__COMP_ID__"
+    data-start="0"
+    data-duration="__DURATION__"
+    data-width="1080"
+    data-height="1920"
+    data-fps="30"
+  >
+    <canvas id="space-canvas" width="1080" height="1920"></canvas>
+    <div class="scrim-top" aria-hidden="true"></div>
+    <div class="scrim-bottom" aria-hidden="true"></div>
+    <div class="hook-headline-zone" id="hook-headline" aria-hidden="true"></div>
+    <div class="caption-safe-zone" id="caption-stage" data-track-kind="captions" aria-live="off"></div>
+    <div class="vignette-overlay" aria-hidden="true"></div>
+  </div>
+  <script type="module" src="./motor/reel_engine.js"></script>
+</body>
+</html>

@@ -1,3 +1,11 @@
+# Secretos y variables de entorno
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+
 # Dependencias y entornos
 node_modules/
 .venv/
@@ -8,11 +16,12 @@ __pycache__/
 .hyperframes/
 
 # Material multimedia y salidas generadas (no versionado),
-# salvo la librería licenciada de música por estilo y SFX suaves + su registro de licencias.
+# salvo las librerías licenciadas de música, SFX y texturas 3D + su registro de licencias.
 assets/*
 !assets/LICENCIAS.md
 !assets/musica/
 !assets/sfx/
+!assets/texturas/
 exportados/
 proyectos/
 videos-en-bruto/

@@ -18,7 +18,7 @@ import subprocess
 from pathlib import Path
 
 from ffmpeg_utils import build_env_with_ffmpeg
-from media import probe_info
+from media import prepare_scene_video_clip, probe_info
 from proyecto import ROOT_DIR
 from ritmo_visual import normalize_scenes_for_composition
 
@@ -230,40 +230,109 @@ def _caption_position_css(posicion: str) -> str:
 def _build_voice_scenes_markup(
     escenas: list[dict],
     output_dir: Path,
+    duration: float,
+    width: int = 1080,
+    height: int = 1920,
+    fps: int = 30,
 ) -> tuple[str, list[dict]]:
-    """Prepara las imágenes en 05_composicion/media/escenas/ y genera el HTML de escenas para modo voz."""
+    """Prepara imágenes y clips .mp4 en 05_composicion/media/escenas/ y genera el HTML de escenas para modo voz."""
     if not escenas:
         return "", []
 
     parts: list[str] = []
     js_meta: list[dict] = []
+    dur_total = max(0.5, float(duration))
 
-    for esc in escenas:
+    for pos, esc in enumerate(escenas):
         idx = esc["index"]
-        img_src: Path = esc["imagen_path"]
-        safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", img_src.stem).strip("_") or f"img_{idx}"
-        staged_name = f"escena_{idx + 1:02d}_{safe_stem}{img_src.suffix.lower()}"
-        staged_path = output_dir / "media" / "escenas" / staged_name
-        _stage_file(img_src, staged_path)
-        rel_src = html.escape(f"./media/escenas/{staged_name}", quote=True)
+        media_src: Path = esc.get("media_path") or esc["imagen_path"]
+        tipo_media = esc.get("tipo_media", "imagen")
+        mode = esc["modo_encuadre"]
+        s0 = max(0.0, float(esc["start"]))
+        s1 = min(dur_total, float(esc["end"]))
+        dur = max(0.25, s1 - s0)
+
+        prev_esc = escenas[pos - 1] if pos > 0 else None
+        next_esc = escenas[pos + 1] if pos + 1 < len(escenas) else None
+
+        is_prev_adjacent_llenar = (
+            mode == "llenar"
+            and prev_esc is not None
+            and prev_esc["modo_encuadre"] == "llenar"
+            and abs(s0 - float(prev_esc["end"])) <= 0.12
+        )
+        is_next_adjacent_llenar = (
+            mode == "llenar"
+            and next_esc is not None
+            and next_esc["modo_encuadre"] == "llenar"
+            and abs(float(next_esc["start"]) - s1) <= 0.12
+        )
+
+        raw_xfade_in = float(esc.get("crossfade_seg", 0.40))
+        prev_dur = max(0.25, float(prev_esc["end"]) - float(prev_esc["start"])) if prev_esc else dur
+        xfade_in = (
+            round(min(raw_xfade_in, dur * 0.45, prev_dur * 0.45), 3)
+            if (is_prev_adjacent_llenar and s0 > 0.02 and raw_xfade_in > 0.0)
+            else 0.0
+        )
+
+        raw_xfade_out = float(next_esc.get("crossfade_seg", 0.40)) if next_esc else 0.0
+        next_dur = max(0.25, float(next_esc["end"]) - float(next_esc["start"])) if next_esc else dur
+        xfade_out = (
+            round(min(raw_xfade_out, dur * 0.45, next_dur * 0.45), 3)
+            if (is_next_adjacent_llenar and raw_xfade_out > 0.0)
+            else 0.0
+        )
+
+        is_last_at_end = pos == len(escenas) - 1 and s1 >= dur_total - 0.08
+        clip_end = dur_total if is_last_at_end else round(min(dur_total, s1 + xfade_out + 0.02), 3)
+        clip_dur = round(max(0.25, clip_end - s0), 3)
+
+        safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", media_src.stem).strip("_") or f"media_{idx}"
+        init_cls = " is-initial-scene" if (pos == 0 and s0 <= 0.02) else ""
 
         etiqueta = html.escape(esc["etiqueta"])
         pie = html.escape(esc["pie"])
-        mode = esc["modo_encuadre"]
 
-        if mode == "llenar":
+        if tipo_media == "video":
+            staged_name = f"escena_{idx + 1:02d}_{safe_stem}_{int(round(clip_dur * 1000))}ms.mp4"
+            staged_path = output_dir / "media" / "escenas" / staged_name
+            if not (staged_path.exists() and staged_path.stat().st_mtime >= media_src.stat().st_mtime):
+                prepare_scene_video_clip(
+                    input_path=media_src,
+                    output_path=staged_path,
+                    target_duration=clip_dur,
+                    width=width,
+                    height=height,
+                    fps=fps,
+                )
+            rel_src = html.escape(f"./media/escenas/{staged_name}", quote=True)
+            parts.append(
+                f"""        <div id="voz-scene-{idx}" class="voz-scene voz-scene-llenar voz-scene-video{init_cls}" style="z-index: {idx + 1};">
+          <video id="voz-scene-vid-{idx}" class="voz-scene-full-video" src="{rel_src}" data-start="{s0:.3f}" data-duration="{clip_dur:.3f}" muted playsinline preload="auto"></video>
+        </div>"""
+            )
+        elif mode == "llenar":
+            staged_name = f"escena_{idx + 1:02d}_{safe_stem}{media_src.suffix.lower()}"
+            staged_path = output_dir / "media" / "escenas" / staged_name
+            _stage_file(media_src, staged_path)
+            rel_src = html.escape(f"./media/escenas/{staged_name}", quote=True)
             badge_html = f'<div class="voz-scene-float-tag">{etiqueta}</div>' if etiqueta else ""
             parts.append(
-                f"""        <div id="voz-scene-{idx}" class="voz-scene voz-scene-llenar">
+                f"""        <div id="voz-scene-{idx}" class="voz-scene voz-scene-llenar{init_cls}" style="z-index: {idx + 1};">
           <img id="voz-scene-img-{idx}" class="voz-scene-full-img" src="{rel_src}" alt="{pie or etiqueta or 'Escena'}" />
           {badge_html}
         </div>"""
             )
         else:
+            staged_name = f"escena_{idx + 1:02d}_{safe_stem}{media_src.suffix.lower()}"
+            staged_path = output_dir / "media" / "escenas" / staged_name
+            _stage_file(media_src, staged_path)
+            rel_src = html.escape(f"./media/escenas/{staged_name}", quote=True)
             tag_html = f'<span class="voz-cap-tag">{etiqueta}</span>' if etiqueta else ""
             pie_html = f'<div class="voz-cap-footer">{pie}</div>' if pie else ""
             parts.append(
-                f"""        <div id="voz-scene-{idx}" class="voz-scene voz-scene-captura">
+                f"""        <div id="voz-scene-{idx}" class="voz-scene voz-scene-captura{init_cls}" style="z-index: {idx + 1};">
           <div class="voz-cap-window">
             <div class="voz-cap-chrome">
               <div class="voz-cap-dots"><span></span><span></span><span></span></div>
@@ -281,8 +350,12 @@ def _build_voice_scenes_markup(
             {
                 "index": idx,
                 "id": esc["id"],
-                "start": esc["start"],
-                "end": esc["end"],
+                "tipo_media": tipo_media,
+                "start": s0,
+                "end": s1,
+                "clip_end": clip_end,
+                "crossfade_in": xfade_in,
+                "crossfade_out": xfade_out,
                 "modo_encuadre": mode,
                 "animacion": esc["animacion"],
             }
@@ -296,7 +369,17 @@ def _build_voice_scenes_markup(
     return wrapper, js_meta
 
 
-def _build_voice_stage_html(estilo: dict, guion: dict, scenes_html: str = "") -> str:
+def _build_voice_stage_html(
+    estilo: dict,
+    guion: dict,
+    scenes_html: str = "",
+    fullbleed_only: bool = False,
+) -> str:
+    if fullbleed_only and scenes_html:
+        return f"""      <div class="voz-bg voz-bg-fullbleed">
+{scenes_html}
+      </div>"""
+
     nombre = estilo["nombre"]
     proyecto_titulo = html.escape(guion.get("proyecto", "Reel").replace("_", " ").upper())
 
@@ -442,6 +525,9 @@ html, body {{
   background: radial-gradient(circle at 25% 18%, var(--bg-2) 0%, var(--bg) 68%, #04070e 100%);
   overflow: hidden;
 }}
+.voz-bg-fullbleed {{
+  background: #000000;
+}}
 .voz-grid {{
   position: absolute;
   inset: 0;
@@ -562,14 +648,22 @@ html, body {{
   inset: 0;
   opacity: 0;
   visibility: hidden;
+  will-change: opacity;
+}}
+.voz-scene.is-initial-scene {{
+  opacity: 1;
+  visibility: visible;
 }}
 .voz-scene-llenar {{
   overflow: hidden;
+  background: #000000;
 }}
-.voz-scene-full-img {{
+.voz-scene-full-img,
+.voz-scene-full-video {{
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
   transform-origin: 50% 50%;
   will-change: transform;
 }}
@@ -655,13 +749,20 @@ html, body {{
   will-change: transform;
 }}
 .voz-cap-footer {{
-  padding: 14px 24px;
+  padding: 14px 26px;
   background: rgba(15, 23, 42, 0.95);
   border-top: 1px solid rgba(148, 163, 184, 0.2);
   font-size: 24px;
   font-weight: 700;
+  line-height: 1.28;
   color: var(--fg);
   text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   flex-shrink: 0;
 }}
 
@@ -930,8 +1031,10 @@ def _build_timeline_js(config: dict) -> str:
   var CFG = {cfg_json};
   var tl = gsap.timeline({{ paused: true }});
 
-  // 1) Barra de progreso + vignette (receta oficial vignette.html)
-  tl.fromTo("#progress-fill", {{ scaleX: 0 }}, {{ scaleX: 1, duration: CFG.duration, ease: "none" }}, 0);
+  // 1) Barra de progreso (si existe) + vignette (receta oficial vignette.html)
+  if (document.getElementById("progress-fill")) {{
+    tl.fromTo("#progress-fill", {{ scaleX: 0 }}, {{ scaleX: 1, duration: CFG.duration, ease: "none" }}, 0);
+  }}
   tl.fromTo(
     "#hf-vignette",
     {{ "--vignette-color": "rgba(0, 0, 0, 0.25)" }},
@@ -968,7 +1071,7 @@ def _build_timeline_js(config: dict) -> str:
       tl.to("#story-ring", {{ rotation: 45, scale: 1.06, duration: CFG.duration, ease: "sine.inOut" }}, 0);
     }}
 
-    // 2b) Escenas con imágenes y capturas definidas en guion.escenas (Mejora 2)
+    // 2b) Escenas con clips .mp4 e imágenes definidas en guion.escenas (fundidos cruzados suaves sin parpadeos)
     var vozEscenas = CFG.escenas || [];
     var centerCard = document.getElementById("voz-center-card");
     if (vozEscenas.length > 0) {{
@@ -979,45 +1082,84 @@ def _build_timeline_js(config: dict) -> str:
         var s0 = Math.max(0, Number(esc.start) || 0);
         var s1 = Math.min(CFG.duration, Number(esc.end) || CFG.duration);
         var dur = Math.max(0.25, s1 - s0);
-        var fadeIn = Math.min(0.35, dur * 0.25);
+        var clipEnd = Math.min(CFG.duration, Number(esc.clip_end) || s1);
+        var xfadeIn = Math.max(0, Number(esc.crossfade_in) || 0);
+        var xfadeOut = Math.max(0, Number(esc.crossfade_out) || 0);
         var isLastAtEnd = idx === vozEscenas.length - 1 && s1 >= CFG.duration - 0.08;
 
-        tl.set(scEl, {{ autoAlpha: 0 }}, 0);
-        if (s0 <= 0.02) {{
-          tl.set(scEl, {{ autoAlpha: 1 }}, 0);
+        if (idx === 0 && s0 <= 0.02) {{
+          tl.set(scEl, {{ opacity: 1, visibility: "visible" }}, 0);
         }} else {{
+          tl.set(scEl, {{ opacity: 0, visibility: "hidden" }}, 0);
+          var fadeIn = xfadeIn > 0 ? xfadeIn : Math.min(0.35, dur * 0.25);
+          tl.set(scEl, {{ visibility: "visible" }}, s0);
           tl.fromTo(
             scEl,
-            {{ autoAlpha: 0, y: esc.modo_encuadre === "captura" ? 26 : 0 }},
-            {{ autoAlpha: 1, y: 0, duration: fadeIn, ease: "power2.out" }},
+            {{ opacity: 0, y: esc.modo_encuadre === "captura" ? 24 : 0 }},
+            {{ opacity: 1, y: 0, duration: fadeIn, ease: "sine.inOut" }},
             s0
           );
         }}
 
-        if (imgEl) {{
+        // Movimiento suave y continuo en imágenes durante toda la escena + el fundido cruzado (sin congelarse)
+        if (imgEl && esc.tipo_media !== "video") {{
+          var motionDur = Math.max(0.25, (isLastAtEnd ? CFG.duration : clipEnd) - s0);
           var anim = esc.animacion || "ken_burns_in";
           if (anim === "ken_burns_in") {{
-            tl.fromTo(imgEl, {{ scale: 1.0 }}, {{ scale: 1.065, duration: dur, ease: "none" }}, s0);
+            tl.fromTo(
+              imgEl,
+              {{ scale: 1.0, x: 0, y: 8, force3D: true }},
+              {{ scale: 1.075, x: 0, y: -8, duration: motionDur, ease: "none", force3D: true }},
+              s0
+            );
           }} else if (anim === "ken_burns_out") {{
-            tl.fromTo(imgEl, {{ scale: 1.065 }}, {{ scale: 1.0, duration: dur, ease: "none" }}, s0);
+            tl.fromTo(
+              imgEl,
+              {{ scale: 1.075, x: 0, y: -8, force3D: true }},
+              {{ scale: 1.0, x: 0, y: 8, duration: motionDur, ease: "none", force3D: true }},
+              s0
+            );
           }} else if (anim === "pan_lr") {{
-            tl.fromTo(imgEl, {{ scale: 1.07, x: -20 }}, {{ scale: 1.07, x: 20, duration: dur, ease: "none" }}, s0);
+            tl.fromTo(
+              imgEl,
+              {{ scale: 1.08, x: -26, y: 4, force3D: true }},
+              {{ scale: 1.08, x: 26, y: -4, duration: motionDur, ease: "none", force3D: true }},
+              s0
+            );
+          }} else if (anim === "pan_rl") {{
+            tl.fromTo(
+              imgEl,
+              {{ scale: 1.08, x: 26, y: -4, force3D: true }},
+              {{ scale: 1.08, x: -26, y: 4, duration: motionDur, ease: "none", force3D: true }},
+              s0
+            );
           }} else {{
-            tl.set(imgEl, {{ scale: 1.0, x: 0 }}, s0);
+            tl.set(imgEl, {{ scale: 1.0, x: 0, y: 0 }}, s0);
           }}
         }}
 
         if (centerCard) {{
-          tl.set(centerCard, {{ autoAlpha: 0 }}, s0);
+          tl.set(centerCard, {{ opacity: 0, visibility: "hidden" }}, s0);
         }}
 
         if (!isLastAtEnd) {{
-          var fadeOut = Math.min(0.28, dur * 0.2);
-          tl.to(scEl, {{ autoAlpha: 0, duration: fadeOut, ease: "power2.in" }}, Math.max(s0 + 0.1, s1 - fadeOut));
-          tl.set(scEl, {{ autoAlpha: 0 }}, s1);
           var nextEsc = vozEscenas[idx + 1];
+          var isAdjacentLlenar =
+            esc.modo_encuadre === "llenar" &&
+            nextEsc &&
+            nextEsc.modo_encuadre === "llenar" &&
+            Math.abs(Number(nextEsc.start) - s1) <= 0.12;
+          if (isAdjacentLlenar) {{
+            // Fundido cruzado real de 0.4 s: esta escena sigue opaca y en movimiento debajo mientras entra la siguiente
+            var hideAt = Math.min(CFG.duration, Math.max(clipEnd, s1 + xfadeOut + 0.02));
+            tl.set(scEl, {{ opacity: 0, visibility: "hidden" }}, hideAt);
+          }} else {{
+            var fadeOut = Math.min(0.28, dur * 0.2);
+            tl.to(scEl, {{ opacity: 0, duration: fadeOut, ease: "sine.in" }}, Math.max(s0 + 0.1, s1 - fadeOut));
+            tl.set(scEl, {{ opacity: 0, visibility: "hidden" }}, s1);
+          }}
           if (centerCard && (!nextEsc || Number(nextEsc.start) > s1 + 0.08)) {{
-            tl.set(centerCard, {{ autoAlpha: 1 }}, s1);
+            tl.set(centerCard, {{ opacity: 1, visibility: "visible" }}, s1);
           }}
         }}
       }});
@@ -1084,6 +1226,10 @@ def _build_timeline_js(config: dict) -> str:
   }}
 
   CFG.transiciones.forEach(function (tr) {{
+    if (tr.tipo === "crossfade" || tr.tipo === "none") {{
+      // El fundido cruzado suave entre escenas lo resuelve la capa .voz-scenes-layer sin destellos
+      return;
+    }}
     var at = Math.max(0.05, Number(tr.at) || 0);
     var d = Math.max(0.18, Math.min(0.6, Number(tr.duracion) || 0.3));
     var half = d / 2;
@@ -1274,8 +1420,26 @@ def build_composition_html(
             f'playsinline preload="auto"></video>'
         )
     else:
-        scenes_html, escenas_js = _build_voice_scenes_markup(escenas_norm, output_dir)
-        stage_media_html = _build_voice_stage_html(estilo, guion, scenes_html=scenes_html)
+        scenes_html, escenas_js = _build_voice_scenes_markup(
+            escenas_norm,
+            output_dir,
+            duration=duration,
+            width=width,
+            height=height,
+            fps=fps,
+        )
+        fullbleed_only = bool(
+            escenas_norm
+            and all(e["modo_encuadre"] == "llenar" for e in escenas_norm)
+            and escenas_norm[0]["start"] <= 0.05
+            and escenas_norm[-1]["end"] >= duration - 0.15
+        )
+        stage_media_html = _build_voice_stage_html(
+            estilo,
+            guion,
+            scenes_html=scenes_html,
+            fullbleed_only=fullbleed_only,
+        )
         if audio_voz_raw:
             audio_path = Path(audio_voz_raw)
             if not audio_path.exists():
@@ -1289,8 +1453,11 @@ def build_composition_html(
 
     if modo == "camara":
         escenas_js = []
+        fullbleed_only = False
 
     titles_html, inline_titles = _build_titles_markup(titulos, estilo, output_dir, duration)
+    has_active_titles = any(t.get("activo", True) for t in titulos)
+    show_progress_bar = not (fullbleed_only and not has_active_titles)
     caption_posicion = sub_cfg.get("posicion", "inferior")
     caption_pos_css = _caption_position_css(caption_posicion)
     voz_card_top_px = 900 if caption_posicion == "superior" else 590
@@ -1346,6 +1513,14 @@ def build_composition_html(
         "family=Anton&display=swap"
     )
 
+    progress_html = (
+        '    <div class="progress-track" aria-hidden="true">\n'
+        '      <div id="progress-fill"></div>\n'
+        '    </div>'
+        if show_progress_bar
+        else ""
+    )
+
     doc = f"""<!doctype html>
 <html lang="es">
 <head>
@@ -1390,9 +1565,7 @@ def build_composition_html(
     <div id="transition-flare" aria-hidden="true"></div>
     <div id="transition-seam" aria-hidden="true"></div>
 
-    <div class="progress-track" aria-hidden="true">
-      <div id="progress-fill"></div>
-    </div>
+{progress_html}
 
 {titles_html}
 
@@ -1422,6 +1595,8 @@ def build_composition_html(
         "titulos_activos": sum(1 for t in titulos if t.get("activo", True)),
         "transiciones": len(transiciones),
         "escenas_activas": len(escenas_js),
+        "escenas_video": sum(1 for e in escenas_js if e.get("tipo_media") == "video"),
+        "escenas_imagen": sum(1 for e in escenas_js if e.get("tipo_media") != "video"),
         "ritmo_camara_activo": bool(modo == "camara" and ritmo_camara.get("activo", False)),
     }
     (output_dir / "composicion_meta.json").write_text(

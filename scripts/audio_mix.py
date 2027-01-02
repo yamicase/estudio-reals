@@ -24,6 +24,7 @@ MUSIC_KEYWORDS = frozenset({"auto", "estilo", "sintetica", "ninguna", "none", "o
 DEFAULT_SFX_MAP: dict[str, str] = {
     "titulo": "assets/sfx/titulo_pop.wav",
     "transicion_default": "assets/sfx/transicion_suave.wav",
+    "crossfade": "assets/sfx/transicion_suave.wav",
     "blur-in": "assets/sfx/transicion_suave.wav",
     "whip-pan-cut": "assets/sfx/transicion_whip.wav",
     "zoom-through-transition": "assets/sfx/transicion_zoom.wav",

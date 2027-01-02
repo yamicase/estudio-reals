@@ -1,7 +1,12 @@
 {
   "descripcion": "Glosario global de términos técnicos, marcas y correcciones frecuentes para subtítulos en español (modo camara).",
-  "initial_prompt": "Vocabulario técnico en español: ReseñaYa, Supabase, Next.js, Node.js, TypeScript, Tailwind, PostgreSQL, HyperFrames, FFmpeg, Whisper, Edge TTS, Git, GitHub, README, README.md, .env.local, npm install, npm test, npm run dev, WhatsApp Cloud API, RLS.",
+  "initial_prompt": "Vocabulario técnico en español: COBOL, Grace Hopper, CODASYL, FLOW-MATIC, mainframe, ReseñaYa, Supabase, Next.js, Node.js, TypeScript, Tailwind, PostgreSQL, HyperFrames, FFmpeg, Whisper, Edge TTS, Git, GitHub, README, README.md, .env.local, npm install, npm test, npm run dev, WhatsApp Cloud API, RLS.",
   "terminos": [
+    "COBOL",
+    "Grace Hopper",
+    "CODASYL",
+    "FLOW-MATIC",
+    "mainframe",
     "ReseñaYa",
     "Supabase",
     "Next.js",
@@ -55,6 +60,17 @@
     "antiamruandath": "npm run dev",
     "anti ambruan daf": "npm run dev",
     "santiago rwanda": "npm run dev",
-    "git hub": "GitHub"
+    "git hub": "GitHub",
+    "cobol": "COBOL",
+    "cóbol": "COBOL",
+    "cobo": "COBOL",
+    "covol": "COBOL",
+    "cobal": "COBOL",
+    "cobalto": "COBOL",
+    "kobol": "COBOL",
+    "co bol": "COBOL",
+    "co-bol": "COBOL",
+    "greis hoper": "Grace Hopper",
+    "grace joper": "Grace Hopper"
   }
 }

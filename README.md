@@ -120,7 +120,9 @@ Para crear un estilo nuevo, copia cualquiera de los 3 archivos en `estilos/mi_es
 | `--paso` / `--desde` / `--hasta` | todos | Ejecuta un solo paso o un rango de pasos (`voz`, `transcribir`, `cortar`, `guion`, `componer`, `render`, `audio`). |
 | `--forzar-guion` | `false` | Sobrescribe `guion.json` aunque `editado_manualmente` sea `true`. |
 | `--zoom-cortes` / `--sin-zoom-cortes` | `1.08` | Escala del zoom alternado sutil (`1.00× ↔ 1.08×`) en los cortes de modo `camara` (o desactivarlo). |
-| `--imagenes` / `--encuadre-escenas` | `captura` | Carpeta o lista de imágenes/capturas para `escenas` en modo `voz` (también autodetecta `proyectos/<nombre>/capturas/` o `imagenes/`). Encuadre: `captura` (ventana) o `llenar` (pantalla completa). |
+| `--imagenes` / `--escenas` / `--encuadre-escenas` | `captura` | Carpeta o lista de imágenes y/o clips `.mp4` para `escenas` en modo `voz` (autodetecta `clips/`, `videos/`, `imagenes/` y `capturas/`; si un `.mp4` comparte número como `01.mp4` o `01_tema.mp4` con una imagen, la reemplaza automáticamente, sin audio, a pantalla completa y ajustado a la duración de la frase sin congelarse). Encuadre: `captura` o `llenar`. |
+| `--pie-escenas` / `--sin-pie-escenas` / `--sin-etiqueta-escenas` | *(del nombre)* | Pie manual por escena (`"Pie 1\|Pie 2"`), `--sin-pie-escenas` para omitir pies (y etiquetas en `llenar`), o `--sin-etiqueta-escenas` para ocultar `"ESCENA 01"`. También editable en `guion.json`. |
+| `--sin-titulos` / `--crossfade-escenas` | `false` / `0.40` | Desactiva las tarjetas de título superiores (acabado limpio sin marcos) y ajusta la duración del fundido cruzado entre escenas a pantalla completa (default `0.4 s`). |
 | `--calidad` / `--workers` | `looks` / auto | Calidad de render HyperFrames (`draft`, `looks`, `delivery`, `standard`, `high`) y número de workers. |
 | `--omitir-check` | `false` | Salta `hyperframes check` antes del render para iterar más rápido. |
 | `--musica` / `--sin-musica` | *(música del estilo)* | Por defecto usa `assets/musica/<estilo>.mp3`. También acepta una ruta `.mp3`/`.wav`, `'estilo'`/`'auto'`, `'sintetica'` o `--sin-musica` para desactivar la música. |
@@ -136,7 +138,26 @@ Para crear un estilo nuevo, copia cualquiera de los 3 archivos en `estilos/mi_es
 - `exportados/` — Reels finales exportados (**nunca sobrescribe archivos existentes**).
 - `proyectos/<nombre>/` — Carpeta aislada por reel con todos sus intermedios y `guion.json` (ignorada en Git).
 - `assets/musica/` y `assets/sfx/` — Librería curada de música por estilo y efectos suaves con licencias documentadas en `assets/LICENCIAS.md`.
+- `assets/texturas/` — Texturas planetarias 2K (`CC BY 4.0`, Solar System Scope) documentadas en `assets/LICENCIAS.md`.
+- `plantillas_3d/` — Fábrica de escenas 3D reutilizables y configurables (`planeta_3d`, `orbita_3d`, `pulso_cosmico_3d`, `superficie_y_astro_3d`, `cielo_silueta_3d`) sobre Three.js + HyperFrames.
 - `estilos/` — Perfiles visuales y de audio (`educativo.json`, `noticia.json`, `storytelling.json`).
+
+---
+
+## Fábrica de Reels 3D (`scripts/fabrica_reels.py`)
+
+Permite generar nuevos reels 3D reutilizando las 5 plantillas animadas, con **gancho rápido en el primer segundo** (impulso de cámara + frase principal grande), **portada PNG 1080×1920** y **`.txt` con descripción, hashtags, fuentes y créditos**:
+
+```powershell
+# 1. Preparar guion, plan de escenas 3D y fuentes verificadas (NO renderiza todavía)
+uv run scripts/fabrica_reels.py preparar --tema "3 curiosidades de Marte" --estilo storytelling
+
+# 2. Tras revisar proyectos/3_curiosidades_de_marte/plan_escenas.md y aprobarlo:
+uv run scripts/fabrica_reels.py renderizar --proyecto proyectos/3_curiosidades_de_marte --aprobar
+
+# Ver todas las plantillas 3D y sus parámetros configurables
+uv run scripts/fabrica_reels.py plantillas
+```
 - `glosario.json` — Términos técnicos, `initial_prompt` y reemplazos para subtítulos en español (se puede complementar con `proyectos/<nombre>/glosario.json`).
 - `tests/` — Pruebas automatizadas (`uv run python -m unittest discover -s tests -v`).
 - `compositions/components/` — Componentes instalados del catálogo oficial de HyperFrames (`hyperframes.json` y `hyperframes.lock.json`).
